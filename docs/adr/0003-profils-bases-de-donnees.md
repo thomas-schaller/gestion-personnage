@@ -47,11 +47,11 @@ n'expose pas le port PostgreSQL.
 
 ## Mise en œuvre
 
-Les [groupes de profils](../../src/main/resources/application.yml), la
-[configuration H2](../../src/main/resources/application-local.yml), la
-[configuration PostgreSQL](../../src/main/resources/application-postgres.yml) et
+Les [groupes de profils](../../personnage-bootstrap/src/main/resources/application.yml), la
+[configuration H2](../../personnage-bootstrap/src/main/resources/application-local.yml), la
+[configuration PostgreSQL](../../personnage-bootstrap/src/main/resources/application-postgres.yml) et
 [Docker Compose](../../compose.yaml) sont en place.
-Les [tests H2](../../src/test/java/fr/gestionpersonnage/bootstrap/LocalDatabaseTest.java)
+Les [tests H2](../../personnage-bootstrap/src/test/java/fr/gestionpersonnage/bootstrap/LocalDatabaseTest.java)
 vérifient lecture, écriture et persistance sur disque. Un démarrage Docker avec
 connexion PostgreSQL et un endpoint de santé `UP` a été vérifié manuellement.
 Il n'existe pas encore de schéma métier ni de test PostgreSQL automatisé.

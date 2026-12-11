@@ -87,17 +87,32 @@ Les autres modules produisent des JAR de bibliothèque ordinaires.
 - Maven empêche les dépendances vers les modules qui ne sont pas déclarés,
   renforçant l'isolation du domaine et de l'application.
 - Les adaptateurs peuvent évoluer séparément en conservant les contrats des ports.
-- Les POM, le Dockerfile, les chemins des tests et les commandes de démarrage
-  devront être adaptés lors de la migration.
+- Le Dockerfile, les chemins des tests et les commandes de démarrage doivent
+  suivre l'organisation des modules.
 - Le découpage ajoute de la configuration Maven, mais ne crée ni microservices
   ni besoin de déploiements séparés.
 
 ## Mise en œuvre
 
-Découpage et noms retenus ; les cinq modules ne sont pas encore créés.
-Le [POM actuel](../../pom.xml) et le [point de démarrage](../../src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java)
-restent dans le projet à module unique. Les commandes du README décrivent cet
-état exécutable et devront être actualisées avec la migration.
+Le [parent Maven](../../pom.xml) agrège les cinq modules et centralise les versions
+des dépendances internes. Les configurations de plugins et versions des dépendances
+Spring Boot sont héritées du parent Spring Boot.
+
+- [Domaine](../../personnage-domain/pom.xml) : aucune dépendance externe.
+- [Application](../../personnage-application/pom.xml) : dépend du domaine.
+- [REST](../../personnage-rest/pom.xml) : dépend de l'application et du starter Web.
+- [Persistance](../../personnage-persistence/pom.xml) : dépend de l'application, du
+  starter JDBC et des pilotes H2 et PostgreSQL à l'exécution.
+- [Bootstrap](../../personnage-bootstrap/pom.xml) : assemble l'application et les
+  adaptateurs, ajoute Actuator et les dépendances de test. Lui seul active le plugin
+  Spring Boot pour produire un JAR exécutable.
+
+Le domaine est accessible transitivement depuis l'application ; une dépendance
+directe devra être déclarée dans un adaptateur si son futur code utilise ses types.
+Le [point de démarrage](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java),
+les profils et les tests existants sont déplacés dans bootstrap. Les packages des
+quatre autres modules sont préparés sans implémentation métier. Le Dockerfile et
+les commandes du README utilisent le nouvel emplacement du JAR.
 
 ## Références
 

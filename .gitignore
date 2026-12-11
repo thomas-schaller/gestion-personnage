@@ -1,5 +1,5 @@
-/target/
-/data/
+**/target/
+**/data/
 .env
 *.log
 .idea/

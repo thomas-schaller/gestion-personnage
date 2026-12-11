@@ -38,8 +38,9 @@ compilation et tests avec un JDK, puis exécution avec un JRE Java 21.
 
 ## Mise en œuvre
 
-Le [pom.xml](../../pom.xml) cible Java 21 et utilise actuellement Spring Boot 3.5.5,
-avec les starters Web, JDBC, Actuator et Test. Le [Dockerfile](../../Dockerfile)
+Le [parent Maven](../../pom.xml) cible Java 21 et utilise actuellement Spring Boot 3.5.5.
+Les starters Web, JDBC, Actuator et Test sont déclarés dans les modules techniques
+concernés, selon l'[ADR-0005](0005-modules-maven-hexagonaux.md). Le [Dockerfile](../../Dockerfile)
 construit et teste le JAR puis l'exécute avec un utilisateur non privilégié.
 Aucun choix d'ORM ou de moteur de migration SQL n'est encore arrêté.
 

@@ -4,6 +4,8 @@
 .aws
 .idea
 target
+**/target
 data
+**/data
 .env
 *.log

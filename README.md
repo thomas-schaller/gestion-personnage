@@ -16,7 +16,8 @@ consignées dans les [ADR du projet](docs/adr/README.md).
 Prérequis : JDK 21 ou supérieur et Maven 3.6.3 ou supérieur.
 
 ```bash
-mvn spring-boot:run
+mvn clean verify
+java -jar personnage-bootstrap/target/personnage-bootstrap-0.0.1-SNAPSHOT.jar
 ```
 
 Sans profil explicite, le profil `local` est sélectionné. La base H2 est enregistrée
@@ -24,6 +25,17 @@ dans `data/gestion-personnage.mv.db` et conservée après redémarrage. Aucun se
 de base de données ni Docker n'est nécessaire. La console H2 est désactivée.
 
 Vérifier l'application : `http://localhost:8080/actuator/health`.
+
+Pour lancer avec le plugin Maven depuis la racine, installer d'abord les modules
+dans le dépôt Maven local, puis cibler uniquement le module exécutable :
+
+```bash
+mvn clean install
+mvn -pl personnage-bootstrap spring-boot:run
+```
+
+Le plugin conserve la racine du projet comme répertoire de travail : la base H2
+reste dans `data/`, comme avec la commande `java -jar` lancée depuis la racine.
 
 ## Application et PostgreSQL dans Docker
 
@@ -61,7 +73,7 @@ via l'environnement de déploiement ou son gestionnaire de secrets :
 
 ```bash
 mvn clean verify
-java -jar target/gestion-personnage-0.0.1-SNAPSHOT.jar
+java -jar personnage-bootstrap/target/personnage-bootstrap-0.0.1-SNAPSHOT.jar
 ```
 
 Le profil `prod` active PostgreSQL, sans repli automatique sur H2. Le fichier `.env`
@@ -69,7 +81,7 @@ est lu par Docker Compose ; il n'est pas chargé automatiquement par `java -jar`
 La configuration Compose fournie sert à l'exécution locale avec PostgreSQL ; le
 déploiement public, l'authentification et HTTPS restent à configurer.
 
-## Modules Maven prévus
+## Modules Maven
 
 - `personnage-domain` : modèles, invariants et calculs propres à chaque système,
   sans dépendance Spring, HTTP ou SQL.
@@ -80,10 +92,17 @@ déploiement public, l'authentification et HTTPS restent à configurer.
 - `personnage-bootstrap` : démarrage Spring, configuration et assemblage des composants ;
   seul module produisant le JAR exécutable.
 
-Le parent Maven regroupera les modules et centralisera la configuration de construction.
+Le [parent Maven](pom.xml), de type `pom`, regroupe les cinq modules et centralise
+les versions des dépendances internes et la configuration de construction.
 Le [détail des responsabilités et dépendances](docs/adr/0005-modules-maven-hexagonaux.md)
-est documenté dans l'ADR-0005. Le dépôt utilise encore un module Maven unique :
-seul le package `bootstrap` existe à ce stade. La séparation Maven reste à réaliser.
+est documenté dans l'ADR-0005. Le domaine n'a aucune dépendance technique ;
+l'application dépend du domaine ; REST et persistance dépendent de l'application ;
+bootstrap assemble les composants. Les dépendances Spring sont déclarées uniquement
+dans les modules techniques.
+
+Les modules et leurs packages sont créés. Le point d'entrée, les profils et les
+tests de démarrage résident dans `personnage-bootstrap`. Les cas d'usage et les
+implémentations métier restent à développer.
 
 Le choix H2/PostgreSQL concerne les adaptateurs
 de persistance et doit rester sans effet sur les calculs métier. Les migrations seront

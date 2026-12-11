@@ -49,9 +49,10 @@ en modules Maven pourra faire l'objet d'une décision ultérieure si elle devien
 
 ## Mise en œuvre
 
-Seul le [point de démarrage Spring](../../src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java)
-existe. Les packages métier, ports et adaptateurs seront introduits avec les cas
-d'usage. L'architecture complète n'est donc pas encore implémentée.
+Lors de cette décision initiale, seul le point de démarrage Spring existait.
+Il est désormais situé dans le [module bootstrap](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java).
+Le découpage Maven actuel est décrit dans l'[ADR-0005](0005-modules-maven-hexagonaux.md).
+Les ports et implémentations métier restent à développer.
 
 ## Références
 
