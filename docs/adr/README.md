@@ -7,10 +7,11 @@ précise ce qui existe effectivement dans le projet.
 
 ## Index
 
-- [0001 — Architecture hexagonale](0001-architecture-hexagonale.md) — Accepté.
+- [0001 — Architecture hexagonale](0001-architecture-hexagonale.md) — Remplacé par ADR-0005.
 - [0002 — Java 21, Maven et Spring Boot](0002-java-maven-spring-boot.md) — Accepté.
 - [0003 — H2 en local et PostgreSQL dans Docker et en production](0003-profils-bases-de-donnees.md) — Accepté.
 - [0004 — Création guidée et règles propres à chaque système](0004-creation-guidee-et-systemes-de-regles.md) — Accepté.
+- [0005 — Modules Maven hexagonaux](0005-modules-maven-hexagonaux.md) — Accepté.
 
 ## Rédiger un ADR
 

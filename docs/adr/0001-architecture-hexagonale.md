@@ -1,7 +1,10 @@
 # ADR-0001 — Architecture hexagonale
 
-- Statut : Accepté
+- Statut : Remplacé par [ADR-0005](0005-modules-maven-hexagonaux.md)
 - Date : 2026-12-11
+
+L'ADR-0005 conserve les principes hexagonaux décrits ici et remplace le choix
+initial d'un module Maven unique par cinq modules.
 
 ## Contexte
 

@@ -69,15 +69,23 @@ est lu par Docker Compose ; il n'est pas chargé automatiquement par `java -jar`
 La configuration Compose fournie sert à l'exécution locale avec PostgreSQL ; le
 déploiement public, l'authentification et HTTPS restent à configurer.
 
-## Organisation hexagonale prévue
+## Modules Maven prévus
 
-- `domain` : modèles et règles propres à chaque système, sans dépendance Spring ou SQL.
-- `application` : cas d'usage et ports pour la création guidée, les calculs et la modification.
-- `adapter.in.rest` : API REST.
-- `adapter.out.persistence` : implémentation des ports de sauvegarde.
-- `bootstrap` : démarrage Spring et assemblage des composants.
+- `personnage-domain` : modèles, invariants et calculs propres à chaque système,
+  sans dépendance Spring, HTTP ou SQL.
+- `personnage-application` : cas d'usage et ports pour la création guidée,
+  les calculs et la modification.
+- `personnage-rest` : contrôleurs REST, DTO et traduction des erreurs en réponses HTTP.
+- `personnage-persistence` : implémentation des ports de sauvegarde pour H2 et PostgreSQL.
+- `personnage-bootstrap` : démarrage Spring, configuration et assemblage des composants ;
+  seul module produisant le JAR exécutable.
 
-Seul `bootstrap` existe à ce stade. Le choix H2/PostgreSQL concerne les adaptateurs
+Le parent Maven regroupera les modules et centralisera la configuration de construction.
+Le [détail des responsabilités et dépendances](docs/adr/0005-modules-maven-hexagonaux.md)
+est documenté dans l'ADR-0005. Le dépôt utilise encore un module Maven unique :
+seul le package `bootstrap` existe à ce stade. La séparation Maven reste à réaliser.
+
+Le choix H2/PostgreSQL concerne les adaptateurs
 de persistance et doit rester sans effet sur les calculs métier. Les migrations seront
 ajoutées avec le modèle des fiches et devront être vérifiées sur les deux bases : H2
 ne reproduit pas entièrement le comportement de PostgreSQL. Les données locales H2
