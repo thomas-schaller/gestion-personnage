@@ -7,10 +7,33 @@ précise ce qui existe effectivement dans le projet.
 
 ## Index
 
-- [0001 — Architecture hexagonale](0001-architecture-hexagonale.md) — Accepté.
+- [0001 — Architecture hexagonale](0001-architecture-hexagonale.md) — Remplacé par ADR-0005.
 - [0002 — Java 21, Maven et Spring Boot](0002-java-maven-spring-boot.md) — Accepté.
 - [0003 — H2 en local et PostgreSQL dans Docker et en production](0003-profils-bases-de-donnees.md) — Accepté.
 - [0004 — Création guidée et règles propres à chaque système](0004-creation-guidee-et-systemes-de-regles.md) — Accepté.
+- [0005 — Modules Maven hexagonaux](0005-modules-maven-hexagonaux.md) — Accepté.
+- [0006 — Parcours guidé initial et validation du noyau](0006-parcours-guide-initial.md) — Accepté.
+- [0007 — Persistance JDBC, migrations et concurrence](0007-persistance-jdbc-et-concurrence.md) — Accepté.
+- [0008 — Fiches polymorphes et fabriques](0008-fiches-polymorphes-et-fabriques.md) — Accepté.
+- [0009 — Systèmes par implémentations](0009-systemes-par-implementations.md) — Accepté.
+- [0010 — Packages par système](0010-packages-par-systeme.md) — Accepté.
+- [0011 — Fournisseurs de systèmes singletons](0011-fournisseurs-systemes-singletons.md) — Accepté.
+- [0012 — Création en cours et fiche personnage complète](0012-creation-et-fiche-personnage.md) — Accepté.
+- [0013 — Parcours de création propres aux systèmes](0013-parcours-propres-aux-systemes.md) — Accepté.
+- [0014 — Packages dédiés à la création](0014-packages-dedies-creation.md) — Accepté.
+- [0015 — Fiches personnage mutables](0015-fiches-mutables.md) — Accepté.
+- [0016 — Culture et configuration de création](0016-culture-et-culture-creation.md) — Accepté.
+- [0017 — Suivi en jeu de la fiche Anneau Unique](0017-suivi-fiche-anneau-unique.md) — Accepté.
+
+- [0018 — Finalisation et effets culturels de l’Anneau Unique](0018-finalisation-anneau-unique.md) — Accepté.
+
+- [0019 — Catalogues D&D extensibles](0019-catalogues-dnd-extensibles.md) — Accepté.
+
+- [0020 — Configurations enrichies et données cumulées D&D](0020-configurations-et-donnees-cumulees-dnd.md) — Accepté.
+
+- [0021 — Finalisation et effets D&D de niveau 1](0021-finalisation-et-effets-dnd.md) — Accepté.
+
+- [0022 — Origines du SRD complètes au niveau 1](0022-origines-srd-completes-au-niveau-un.md) — Accepté.
 
 ## Rédiger un ADR
 
