@@ -14,11 +14,11 @@ import java.sql.DriverManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(classes = GestionPersonnageApplication.class)
-class LocalDatabaseTest {
+@SpringBootTest(classes = ApplicationGestionPersonnages.class)
+class TestBaseLocale {
     private static final Path DATABASE_DIRECTORY = createDatabaseDirectory();
     private static final String DATABASE_URL = "jdbc:h2:file:"
-            + DATABASE_DIRECTORY.resolve("characters") + ";DB_CLOSE_ON_EXIT=FALSE";
+            + DATABASE_DIRECTORY.resolve("creations") + ";DB_CLOSE_ON_EXIT=FALSE";
 
     @Autowired JdbcTemplate jdbc;
     @Autowired Environment environment;

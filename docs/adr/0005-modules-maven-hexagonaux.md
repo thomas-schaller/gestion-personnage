@@ -25,7 +25,7 @@ doivent pas être imposées au domaine ou à l'application par le parent.
 
 ### `personnage-domain`
 
-Contient les modèles de personnages, objets-valeurs, invariants et calculs propres
+Contient les modèles de personnages, objets de valeur, invariants et calculs propres
 aux deux jeux. Les règles D&D et Anneau Unique sont séparées par packages ; les
 concepts sont partagés lorsqu'ils ont le même sens métier.
 
@@ -49,7 +49,7 @@ réponses HTTP. Valide la forme des requêtes et appelle les ports entrants.
 Les contraintes de jeu sont évaluées par le domaine, via les cas d'usage.
 
 Dépend de `personnage-application` et de `personnage-domain` si les conversions
-utilisent directement ses types. Ne dépend pas de la persistance.
+utilisent directement ses types. Ce module n'a aucune dépendance vers la persistance.
 
 ### `personnage-persistence`
 
@@ -58,7 +58,7 @@ représentations de stockage, requêtes, conversions et futures migrations SQL.
 Un même module dessert H2 et PostgreSQL ; les différences SQL éventuelles y sont isolées.
 Le choix entre JDBC et JPA reste ouvert.
 
-Dépend de `personnage-application` et de `personnage-domain`. Ne dépend pas de REST.
+Dépend de `personnage-application` et de `personnage-domain`. Ce module n'a aucune dépendance vers REST.
 
 ### `personnage-bootstrap`
 
@@ -84,7 +84,7 @@ Les autres modules produisent des JAR de bibliothèque ordinaires.
 
 ## Conséquences
 
-- Maven empêche les dépendances vers les modules qui ne sont pas déclarés,
+- Maven interdit toute dépendance vers un module non déclaré,
   renforçant l'isolation du domaine et de l'application.
 - Les adaptateurs peuvent évoluer séparément en conservant les contrats des ports.
 - Le Dockerfile, les chemins des tests et les commandes de démarrage doivent
@@ -98,21 +98,21 @@ Le [parent Maven](../../pom.xml) agrège les cinq modules et centralise les vers
 des dépendances internes. Les configurations de plugins et versions des dépendances
 Spring Boot sont héritées du parent Spring Boot.
 
-- [Domaine](../../personnage-domain/pom.xml) : aucune dépendance externe.
+- [Domaine](../../personnage-domain/pom.xml) : aucune dépendance de production externe ; JUnit pour les tests.
 - [Application](../../personnage-application/pom.xml) : dépend du domaine.
 - [REST](../../personnage-rest/pom.xml) : dépend de l'application et du starter Web.
 - [Persistance](../../personnage-persistence/pom.xml) : dépend de l'application, du
-  starter JDBC et des pilotes H2 et PostgreSQL à l'exécution.
+  starter JDBC, de Jackson, de Flyway et des pilotes H2 et PostgreSQL à l'exécution.
 - [Bootstrap](../../personnage-bootstrap/pom.xml) : assemble l'application et les
   adaptateurs, ajoute Actuator et les dépendances de test. Lui seul active le plugin
   Spring Boot pour produire un JAR exécutable.
 
-Le domaine est accessible transitivement depuis l'application ; une dépendance
-directe devra être déclarée dans un adaptateur si son futur code utilise ses types.
-Le [point de démarrage](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java),
-les profils et les tests existants sont déplacés dans bootstrap. Les packages des
-quatre autres modules sont préparés sans implémentation métier. Le Dockerfile et
-les commandes du README utilisent le nouvel emplacement du JAR.
+Les modules techniques déclarent aussi leur dépendance directe au domaine
+lorsque leur code utilise ses types.
+Le [point de démarrage](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/ApplicationGestionPersonnages.java),
+les profils et les tests d'intégration sont dans bootstrap. Les modèles, cas d'usage
+et adaptateurs du premier parcours sont implémentés dans leurs modules respectifs.
+Le Dockerfile et les commandes du README utilisent le nouvel emplacement du JAR.
 
 ## Références
 

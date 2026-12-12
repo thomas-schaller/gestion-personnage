@@ -6,9 +6,15 @@ spring:
     group:
       docker: postgres
       prod: postgres
-  h2:
-    console:
-      enabled: false
+  http:
+    converters:
+      preferred-json-mapper: jackson2
+  jackson2:
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: true
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
 
 server:
   port: ${PORT:8080}

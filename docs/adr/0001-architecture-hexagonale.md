@@ -3,7 +3,7 @@
 - Statut : Remplacé par [ADR-0005](0005-modules-maven-hexagonaux.md)
 - Date : 2026-12-11
 
-L'ADR-0005 conserve les principes hexagonaux décrits ici et remplace le choix
+La décision ADR-0005 conserve les principes hexagonaux décrits ici et remplace le choix
 initial d'un module Maven unique par cinq modules.
 
 ## Contexte
@@ -50,9 +50,10 @@ en modules Maven pourra faire l'objet d'une décision ultérieure si elle devien
 ## Mise en œuvre
 
 Lors de cette décision initiale, seul le point de démarrage Spring existait.
-Il est désormais situé dans le [module bootstrap](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/GestionPersonnageApplication.java).
-Le découpage Maven actuel est décrit dans l'[ADR-0005](0005-modules-maven-hexagonaux.md).
-Les ports et implémentations métier restent à développer.
+Il est désormais situé dans le [module bootstrap](../../personnage-bootstrap/src/main/java/fr/gestionpersonnage/bootstrap/ApplicationGestionPersonnages.java).
+Le découpage Maven actuel est décrit dans la décision [ADR-0005](0005-modules-maven-hexagonaux.md).
+Les ports et le premier parcours métier sont désormais implémentés selon les
+[ADR-0006](0006-parcours-guide-initial.md) et [ADR-0007](0007-persistance-jdbc-et-concurrence.md).
 
 ## Références
 

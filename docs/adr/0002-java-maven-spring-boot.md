@@ -15,7 +15,7 @@ Utiliser Java 21 comme version cible, Maven pour la construction et Spring Boot
 pour le démarrage, l'adaptateur HTTP et l'intégration de l'infrastructure.
 Spring Boot apporte les profils de configuration et un endpoint de santé.
 Le domaine et les cas d'usage restent indépendants de Spring conformément à
-l'[ADR-0001](0001-architecture-hexagonale.md).
+la décision [ADR-0001](0001-architecture-hexagonale.md).
 
 Produire un JAR exécutable et une image Docker construite en deux étapes :
 compilation et tests avec un JDK, puis exécution avec un JRE Java 21.
@@ -38,11 +38,15 @@ compilation et tests avec un JDK, puis exécution avec un JRE Java 21.
 
 ## Mise en œuvre
 
-Le [parent Maven](../../pom.xml) cible Java 21 et utilise actuellement Spring Boot 3.5.5.
+Le [parent Maven](../../pom.xml) cible Java 21 et utilise actuellement Spring Boot 4.2.0.
+Cette mise à jour apporte les correctifs de sécurité de Spring Framework 7.1.
+Le module de compatibilité `spring-boot-jackson2` conserve les contrats JSON
+et le format des sauvegardes ; le convertisseur HTTP utilise explicitement
+Jackson 2 via `spring.http.converters.preferred-json-mapper=jackson2`.
 Les starters Web, JDBC, Actuator et Test sont déclarés dans les modules techniques
-concernés, selon l'[ADR-0005](0005-modules-maven-hexagonaux.md). Le [Dockerfile](../../Dockerfile)
+concernés, selon la décision [ADR-0005](0005-modules-maven-hexagonaux.md). Le [Dockerfile](../../Dockerfile)
 construit et teste le JAR puis l'exécute avec un utilisateur non privilégié.
-Aucun choix d'ORM ou de moteur de migration SQL n'est encore arrêté.
+Le choix JDBC et Flyway est précisé dans la décision [ADR-0007](0007-persistance-jdbc-et-concurrence.md).
 
 ## Références
 

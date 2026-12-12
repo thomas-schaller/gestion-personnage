@@ -46,9 +46,10 @@ Les adaptateurs REST et de persistance n'implémentent pas de calcul métier.
 
 ## Mise en œuvre
 
-Décision de périmètre acceptée ; les parcours, modèles, moteurs de règles et
-endpoints métier ne sont pas encore implémentés. Aucun catalogue de règles
-complet n'est présent dans le dépôt.
+Une première implémentation fournit le parcours, les calculs de caractéristiques et les
+points d'entrée REST selon la décision [ADR-0006](0006-parcours-guide-initial.md).
+Le catalogue des deux jeux reste partiel ; la validation porte explicitement sur
+le noyau pris en charge, et non sur une fiche complète prête à jouer.
 
 ## Références
 

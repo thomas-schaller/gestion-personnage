@@ -2,5 +2,6 @@
 **/data/
 .env
 *.log
-.idea/
+.idea/*
+!.idea/dictionaries/
 *.iml

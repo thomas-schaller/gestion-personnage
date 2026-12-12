@@ -9,4 +9,11 @@
     </parent>
     <artifactId>personnage-domain</artifactId>
     <description>Modèles, invariants et calculs métier indépendants de l'infrastructure</description>
+    <dependencies>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
 </project>

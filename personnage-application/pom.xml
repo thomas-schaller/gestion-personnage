@@ -11,6 +11,11 @@
     <description>Cas d'usage et ports entrants et sortants</description>
     <dependencies>
         <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>fr.gestionpersonnage</groupId>
             <artifactId>personnage-domain</artifactId>
         </dependency>
