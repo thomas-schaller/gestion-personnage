@@ -35,6 +35,8 @@ précise ce qui existe effectivement dans le projet.
 
 - [0022 — Origines du SRD complètes au niveau 1](0022-origines-srd-completes-au-niveau-un.md) — Accepté.
 
+- [0023 — Parcours des origines publié et écritures atomiques](0023-parcours-origines-publie-et-atomique.md) — Accepté.
+
 ## Rédiger un ADR
 
 1. Copier le [modèle](template.md) dans un fichier `NNNN-titre-court.md`, avec le
@@ -50,3 +52,5 @@ précise ce qui existe effectivement dans le projet.
 Actualiser la rubrique « Mise en œuvre » lorsque le code évolue. Un changement de
 version technique ne nécessite un nouvel ADR que s'il modifie un choix ou un
 compromis d'architecture. Les commandes d'exploitation restent dans le README principal.
+
+- [ADR-0024 — Parcours de l’Anneau Unique publié](0024-parcours-anneau-unique-publie.md)

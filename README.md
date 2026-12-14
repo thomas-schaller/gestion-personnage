@@ -321,7 +321,8 @@ Une **fiche personnage** est un résultat complet prêt à jouer, sans étapes d
 création. Pour chacun des deux jeux, la finalisation produit cette fiche après validation
 de tous les choix ; la validation du noyau seule reste insuffisante. `nextStep` désigne la première
 action non renseignée dans le parcours propre au jeu, y compris si cette action
-reste à implémenter ; il est absent lorsque le parcours est complet.
+reste à implémenter. Pour l’Anneau Unique, `FINALISER` reste indiqué jusqu’à
+la finalisation de la fiche.
 Voir la décision [ADR-0012](docs/adr/0012-creation-et-fiche-personnage.md).
 
 Les étapes sont définies par `EtapeCreationDD52` et `anneauunique2.creation.EtapeCreation`,
@@ -330,6 +331,20 @@ avec leur ordre et leurs sous-étapes. Les guides exposent des objets `steps`
 et avec zéro point d'expérience ; l'Anneau Unique commence par la culture et permet de
 déterminer les attributs avant la vocation. Le nom est facultatif au démarrage.
 Voir la décision [ADR-0013](docs/adr/0013-parcours-propres-aux-systemes.md).
+
+Le guide D&D publie `workflowVersion: 2`. Les étapes `MAITRISES_ORIGINES` et
+`EQUIPEMENT_ORIGINES` sont définies dans le domaine, avec leur progression et leur
+validation. Les champs d’étape (`fields`) et les sections de formulaire
+(`requestSchema.x-sections`) sont fournis par l’API ; le carnet n’en reconstruit
+ni l’ordre ni les règles de complétude. Les acquis de classe et d’historique
+proviennent des définitions et des instantanés déjà publiés.
+
+Les actions `choose-origin-proficiencies` et `choose-starting-equipment` permettent
+une validation et une persistance atomiques par groupe, avec une seule augmentation
+de version. Un refus ne laisse pas de choix partiellement enregistrés. Les anciennes
+routes restent disponibles pour compatibilité, mais ne figurent plus comme étapes
+séparées du parcours. Voir [ADR-0023](docs/adr/0023-parcours-origines-publie-et-atomique.md).
+
 
 L'API expose désormais les créations sur `/api/v1/character-creations`, en
 remplacement de `/api/v1/characters`. Les données existantes sont conservées par
@@ -395,3 +410,12 @@ créations renvoient les URL liées à leur identifiant et la version courante.
 Les champs communs `options` et `data` évitent de choisir une enveloppe JSON
 selon le jeu. Le carnet peut suivre ce contrat sans construire de route D&D ou
 Anneau Unique. Voir la section de découverte de `docs/api.md`.
+
+
+Le guide de l’Anneau Unique expose également `workflowVersion: 2` : cinq groupes,
+les sous-étapes, consignes, résumé des valeurs calculées et formulaires
+contextualisés viennent du gestionnaire. Les profils, équipements autorisés,
+coûts d’expérience et conditions des vertus et récompenses sont publiés dans
+les schémas ; le client les présente sans reconstruire les règles.
+Voir [le contrat du parcours publié](docs/api.md#anneau-unique--parcours-publié-version-2)
+et [ADR-0024](docs/adr/0024-parcours-anneau-unique-publie.md).

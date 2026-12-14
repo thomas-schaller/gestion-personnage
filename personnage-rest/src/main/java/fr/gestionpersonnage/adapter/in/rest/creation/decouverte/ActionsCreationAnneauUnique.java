@@ -12,7 +12,7 @@ public final class ActionsCreationAnneauUnique implements FournisseurActionsCrea
     public List<DefinitionAction> actions() {
         var c=ControleurCreationsPersonnages.class;
         return List.of(
-            action("set-identity","Nommer le personnage",c,"rename","NOM_AGE").decision("name"),
+            action("set-identity","Nommer le personnage",c,"rename").decision("name"),
             action("choose-culture","Choisir une culture",c,"cultureAnneauUnique","CULTURE").catalogue("culture","/nomsCultures"),
             action("set-attributes","Choisir un profil d'attributs",c,"attributes","ATTRIBUTS").decision("oneRingAttributeSet"),
             action("choose-skills","Choisir les compétences culturelles",c,"competencesAnneauUnique","RANGS_COMPETENCES").champs("version","favorite","primaryCombat","secondaryCombat"),
@@ -20,7 +20,7 @@ public final class ActionsCreationAnneauUnique implements FournisseurActionsCrea
             action("set-age","Renseigner l'âge",c,"ageAnneauUnique","NOM_AGE").decision("age"),
             action("choose-calling","Choisir une vocation",c,"vocationAnneauUnique","VOCATION").decision("calling"),
             action("choose-cultural-benefit","Choisir le bonus culturel",c,"preparationAnneauUnique","AVANTAGE_CULTUREL").decision("avantage"),
-            action("choose-calling-skills","Choisir les aptitudes de vocation",c,"preparationAnneauUnique","VOCATION").decision("vocation"),
+            action("choose-calling-skills","Choisir les aptitudes de vocation",c,"preparationAnneauUnique","APTITUDES_VOCATION").decision("vocation"),
             action("choose-experience","Dépenser l'expérience initiale",c,"preparationAnneauUnique","EXPERIENCE_ACQUISE").decision("experience"),
             action("choose-equipment","Choisir l'équipement",c,"preparationAnneauUnique","EQUIPEMENT_DEPART").decision("equipement"),
             action("choose-virtue","Choisir une vertu",c,"preparationAnneauUnique","VERTU").decision("vertu"),
@@ -28,7 +28,7 @@ public final class ActionsCreationAnneauUnique implements FournisseurActionsCrea
             action("choose-mount","Choisir une monture",c,"preparationAnneauUnique","MONTURE").decision("monture"),
             action("choose-languages","Choisir les langues supplémentaires",c,"preparationAnneauUnique","LANGUES_OPTIONNELLES").decision("langues"),
             action("validate-core","Valider le noyau",c,"validateCore"),
-            action("finalize","Finaliser le personnage",c,"finaliserAnneauUnique"));
+            action("finalize","Finaliser le personnage",c,"finaliserAnneauUnique","FINALISER"));
     }
     public DefinitionAction lectureFiche() { return action("sheet","Lire la fiche",ControleurCreationsPersonnages.class,"ficheAnneauUnique"); }
 }

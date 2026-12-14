@@ -134,6 +134,23 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
         enregistrer(donnees().avecEquipementHistorique(equipement), details.abilities(), instant);
     }
 
+    public void choisirMaitrisesOrigines(Set<String> competences, PreparationFicheDD52 preparation, Instant instant) {
+        require(competences != null && preparation != null, "Renseigner les compétences et les choix de maîtrises.");
+        var nouvelles = donnees().avecCompetencesClasse(competences).avecPreparation(preparation);
+        ReglesPreparationProgressiveDD52.verifier(nouvelles);
+        ProgressionDD52.verifierMaitrises(nouvelles);
+        enregistrer(nouvelles, details.abilities(), instant);
+    }
+    public void choisirEquipementOrigines(String option, PreparationFicheDD52 preparation, Instant instant) {
+        require(donnees().historique() != null && preparation != null, "Choisir l'historique et les équipements.");
+        var lot = donnees().historique().configuration().equipementsProposes().stream().filter(e -> e.identifiant().equals(option)).findFirst()
+                .orElseThrow(() -> new fr.gestionpersonnage.domain.ViolationRegles("Choisir une option d'équipement proposée par l'historique."));
+        var nouvelles = donnees().avecEquipementHistorique(lot).avecPreparation(preparation);
+        ReglesPreparationProgressiveDD52.verifier(nouvelles);
+        ProgressionDD52.verifierMaitrises(nouvelles);
+        ProgressionDD52.verifierEquipement(nouvelles);
+        enregistrer(nouvelles, details.abilities(), instant);
+    }
     public ValeursCalculeesDD52 calculerValeurs() {
         return DonjonsEtDragons.calculate(details);
     }
@@ -142,6 +159,8 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
     @Override public void appliquerChoix(ChoixPersonnage choix, Instant instant) {
         require(choix != null, "Le choix est obligatoire.");
         switch (choix) {
+            case ChoixMaitrisesOriginesDD52 decision -> choisirMaitrisesOrigines(decision.competences(), decision.preparation(), instant);
+            case ChoixEquipementOriginesDD52 decision -> choisirEquipementOrigines(decision.optionHistorique(), decision.preparation(), instant);
             case ChoixCompetencesClasseDD52 decision -> choisirCompetencesClasse(decision.competences(), instant);
             case ChoixLanguesDD52 decision -> choisirLangues(decision.langues(), instant);
             case ChoixEquipementHistoriqueDD52 decision -> choisirEquipementHistorique(decision.option(), instant);
@@ -159,6 +178,8 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
     @Override public void complete(fr.gestionpersonnage.domain.creation.EtapeCreation etape, ChoixPersonnage choix) {
         require(choix != null, "Le choix est obligatoire.");
         var attendue = switch (choix) {
+            case ChoixMaitrisesOriginesDD52 ignored -> EtapeCreationDD52.MAITRISES_ORIGINES;
+            case ChoixEquipementOriginesDD52 ignored -> EtapeCreationDD52.EQUIPEMENT_ORIGINES;
             case ChoixPreparationDD52 ignored -> EtapeCreationDD52.FINALISATION;
             case ChoixPreparationPartielleDD52 ignored -> EtapeCreationDD52.FINALISATION;
             case ChoixClasse ignored -> EtapeCreationDD52.CLASSE;

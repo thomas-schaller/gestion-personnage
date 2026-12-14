@@ -41,10 +41,10 @@ class TestPreparationProgressiveDD52Api {
     private void etape(JsonNode c, String attendue) { assertThat(c.get("nextStep").asText()).isEqualTo(attendue); }
 
     @Test void parcourtChaqueEtapeDansLOrdreEnRelisantLeBrouillonApresChaqueSauvegarde() throws Exception {
-        var c = debut("FIGHTER", "SOLDAT"); etape(c, "MAITRISES_HISTORIQUE");
+        var c = debut("FIGHTER", "SOLDAT"); etape(c, "MAITRISES_ORIGINES");
         assertThat(c.at("/dnd/donnees/preparation/dons/0/identifiant").asText()).isEqualTo("ATTAQUANT_SAUVAGE");
-        c = preparer(c, "{\"capacites\":{\"outilsHistorique\":[\"JEU_DE_DES\"]}}"); etape(c, "EQUIPEMENT_HISTORIQUE");
-        c = choisir(c, "/dnd/choices", Map.of("equipementHistorique", Map.of("option", "A"))); etape(c, "ESPECE");
+        c = choisir(c, "/dnd/origin-proficiencies", Map.of("competencesClasse", Map.of("competences", List.of("ACROBATIES", "PERCEPTION")), "preparation", Map.of("capacites", Map.of("outilsHistorique", List.of("JEU_DE_DES"))))); etape(c, "EQUIPEMENT_ORIGINES");
+        c = choisir(c, "/dnd/starting-equipment", Map.of("equipementHistorique", Map.of("option", "A"), "preparation", Map.of("equipementClasse", "A"))); etape(c, "ESPECE");
         c = choisir(c, "/dnd/species", Map.of("species", "DWARF")); etape(c, "TAILLE");
         assertThat(c.at("/dnd/donnees/preparation/dons/0/identifiant").asText()).isEqualTo("ATTAQUANT_SAUVAGE");
         assertThat(c.at("/dnd/donnees/preparation/capacites/outilsHistorique/0").asText()).isEqualTo("JEU_DE_DES");
@@ -52,8 +52,7 @@ class TestPreparationProgressiveDD52Api {
         c = choisir(c, "/dnd/choices", Map.of("langues", Map.of("langues", List.of("ELFIQUE", "NAIN")))); etape(c, "GENERER_VALEURS");
         c = choisir(c, "/attributes", Map.of("dnd", Map.of("scores", Map.of("FORCE",15,"DEXTERITE",14,"CONSTITUTION",13,"INTELLIGENCE",10,"SAGESSE",12,"CHARISME",8), "bonuses", Map.of("FORCE",2,"CONSTITUTION",1))));
         etape(c, "ALIGNEMENT");
-        c = preparer(c, "{\"identite\":{\"alignement\":\"NEUTRE\"}}"); etape(c, "COMPETENCES_CLASSE");
-        c = choisir(c, "/dnd/choices", Map.of("competencesClasse", Map.of("competences", List.of("ACROBATIES", "PERCEPTION")))); etape(c, "APTITUDES_CLASSE");
+        c = preparer(c, "{\"identite\":{\"alignement\":\"NEUTRE\"}}"); etape(c, "APTITUDES_CLASSE");
         c = preparer(c, "{\"capacites\":{\"styleCombat\":\"DEFENSE\"}}"); etape(c, "APTITUDES_CLASSE");
         c = preparer(c, "{\"capacites\":{\"bottesArmes\":[\"EPEE_A_DEUX_MAINS\",\"EPEE_LONGUE\",\"ARC_COURT\"]}}"); etape(c, "EQUIPEMENT_CLASSE");
         c = preparer(c, "{\"equipementClasse\":\"A\",\"armurePortee\":\"COTTE_DE_MAILLES\"}"); etape(c, "AGE");
@@ -89,9 +88,9 @@ class TestPreparationProgressiveDD52Api {
 
     @Test void sauvegardeUnDonDeMagieEtLesSortsParPetitsGroupesAvantLaFinalisation() throws Exception {
         var c = debut("WIZARD", "ACOLYTE");
-        c = preparer(c, "{\"dons\":[{\"identifiant\":\"INITIE_A_LA_MAGIE_CLERC\"}]}"); etape(c, "DON_HISTORIQUE");
+        c = preparer(c, "{\"dons\":[{\"identifiant\":\"INITIE_A_LA_MAGIE_CLERC\"}]}"); etape(c, "MAITRISES_ORIGINES");
         c = preparer(c, "{\"dons\":[{\"identifiant\":\"INITIE_A_LA_MAGIE_CLERC\",\"caracteristiqueMagie\":\"SAGESSE\",\"toursDeMagie\":[\"ASSISTANCE\",\"LUMIERE\"],\"sortNiveau1\":\"BENEDICTION\"}]}");
-        etape(c, "EQUIPEMENT_HISTORIQUE");
+        etape(c, "MAITRISES_ORIGINES");
         c = preparer(c, "{\"sorts\":{\"toursDeMagie\":[\"MAIN_DU_MAGE\"]}}");
         c = preparer(c, "{\"sorts\":{\"grimoire\":[\"ALARME\"]}}");
         assertThat(c.at("/dnd/donnees/preparation/sorts/toursDeMagie/0").asText()).isEqualTo("MAIN_DU_MAGE");

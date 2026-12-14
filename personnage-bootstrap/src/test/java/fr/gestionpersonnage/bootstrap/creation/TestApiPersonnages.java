@@ -90,16 +90,18 @@ class TestApiPersonnages {
                 .andExpect(jsonPath("$.steps[0].substeps[0].id").value("NIVEAU_EXPERIENCE"))
                 .andExpect(jsonPath("$.steps[0].substeps[1].id").value("FORMATIONS_ARMURES"))
                 .andExpect(jsonPath("$.steps[0].substeps[1].implemented").value(true))
-                .andExpect(jsonPath("$.steps[1].substeps[0].substeps[0].id").value("DON_HISTORIQUE"))
+                .andExpect(jsonPath("$.steps[1].substeps[0].substeps[0].id").value("MAITRISES_ORIGINES"))
                 .andExpect(jsonPath("$.steps[4].id").value("FINALISATION"));
         mvc.perform(get("/api/v1/rule-systems/THE_ONE_RING_2E"))
-                .andExpect(jsonPath("$.steps.length()").value(14))
-                .andExpect(jsonPath("$.steps[0].id").value("CULTURE"))
-                .andExpect(jsonPath("$.steps[2].id").value("ATTRIBUTS"))
-                .andExpect(jsonPath("$.steps[8].id").value("VOCATION"))
-                .andExpect(jsonPath("$.steps[11].id").value("LANGUES_OPTIONNELLES"))
-                .andExpect(jsonPath("$.steps[12].id").value("MONTURE"))
-                .andExpect(jsonPath("$.steps[13].substeps[2].id").value("VERTU"));
+                .andExpect(jsonPath("$.steps.length()").value(5))
+                .andExpect(jsonPath("$.steps[0].id").value("ORIGINES_AU"))
+                .andExpect(jsonPath("$.steps[0].substeps[2].id").value("ATTRIBUTS"))
+                .andExpect(jsonPath("$.steps[1].substeps[3].id").value("VOCATION"))
+                .andExpect(jsonPath("$.steps[1].substeps[4].id").value("APTITUDES_VOCATION"))
+                .andExpect(jsonPath("$.steps[2].substeps[1].id").value("LANGUES_OPTIONNELLES"))
+                .andExpect(jsonPath("$.steps[2].substeps[2].id").value("MONTURE"))
+                .andExpect(jsonPath("$.steps[3].substeps[2].id").value("VERTU"))
+                .andExpect(jsonPath("$.steps[4].substeps[0].actionIds[0]").value("finalize"));
     }
 
     @Test
@@ -123,7 +125,7 @@ class TestApiPersonnages {
         creation = send(HttpMethod.PUT, path(creation) + "/attributes", Map.of("version", 3, "dnd", dndAbilities(13, 8)), 200);
         assertThat(creation.at("/dnd/calculated/baseHitPoints").asInt()).isEqualTo(12);
         creation = send(HttpMethod.POST, path(creation) + "/validate-core", Map.of("version", 4), 200);
-        assertThat(creation.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
+        assertThat(creation.get("nextStep").asText()).isEqualTo("MAITRISES_ORIGINES");
         creation = send(HttpMethod.PUT, path(creation) + "/dnd/class", Map.of("version", 5, "characterClass", "WIZARD"), 200);
         assertThat(creation.at("/dnd/abilities").isObject()).isTrue();
         assertThat(creation.at("/dnd/origin/background").asText()).isEqualTo("SOLDAT");
@@ -356,7 +358,7 @@ class TestApiPersonnages {
                     systeme.equals("DND_2024") ? choixDD52 : choixAnneauUnique);
             var creation = repository.findById(id).orElseThrow();
             assertThat(creation.nextStep().identifiant()).isEqualTo(systeme.equals("DND_2024")
-                    ? "DON_HISTORIQUE" : "RANGS_COMPETENCES");
+                    ? "MAITRISES_ORIGINES" : "RANGS_COMPETENCES");
             if (systeme.equals("DND_2024")) {
                 assertThat(creation).isInstanceOf(CreationPersonnageDD52.class);
                 assertThat(((CreationPersonnageDD52) creation).calculerValeurs().baseHitPoints()).isEqualTo(13);
@@ -376,13 +378,13 @@ class TestApiPersonnages {
         var sheet = create("DND_2024");
         assertThat(sheet.get("nextStep").asText()).isEqualTo("CLASSE");
         sheet = send(HttpMethod.PUT, path(sheet) + "/origin", Map.of("version", version(sheet), "dnd", dndOrigin("DWARF")), 200);
-        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
+        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_ORIGINES");
         sheet = send(HttpMethod.PUT, path(sheet) + "/attributes", Map.of("version", version(sheet), "dnd", dndAbilities(13, 8)), 200);
         assertThat(sheet.at("/dnd/calculated/baseHitPoints").asInt()).isEqualTo(13);
         assertThat(sheet.at("/dnd/calculated/modifiers/CHARISME").asInt()).isEqualTo(-1);
         sheet = send(HttpMethod.POST, path(sheet) + "/validate-core", Map.of("version", version(sheet)), 200);
         assertThat(sheet.get("status").asText()).isEqualTo("CORE_VALIDATED");
-        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
+        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_ORIGINES");
         assertThat(sheet.get("limitations").isEmpty()).isFalse();
         mvc.perform(get("/api/v1" + path(sheet))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dnd.calculated.baseHitPoints").value(13));

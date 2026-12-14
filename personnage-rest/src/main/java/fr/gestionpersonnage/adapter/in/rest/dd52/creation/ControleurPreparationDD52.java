@@ -46,6 +46,49 @@ public final class ControleurPreparationDD52 {
         return decouverte.creation(resultat, guides.pourSysteme(resultat.system()));
     }
 
+    public record RequeteMaitrises(Long version, ChoixCompetencesClasseDD52 competencesClasse, JsonNode preparation) { }
+    public record RequeteEquipement(Long version, ChoixEquipementHistoriqueDD52 equipementHistorique, JsonNode preparation) { }
+    @PutMapping("/api/v1/character-creations/{id}/dnd/origin-proficiencies")
+    public ReponseCreationPersonnage maitrisesOrigines(@PathVariable UUID id, @RequestBody RequeteMaitrises requete) {
+        var creation = creationCourante(id, requete.version());
+        require(requete.competencesClasse() != null, "Renseigner les compétences de classe.");
+        var preparation = partie(creation, requete.preparation(), "dons", "capacites.outilsClasse", "capacites.outilsHistorique", "capacites.expertises");
+        var resultat = creations.applyDndChoice(id, requete.version(), new ChoixMaitrisesOriginesDD52(requete.competencesClasse().competences(), preparation));
+        return decouverte.creation(resultat, guides.pourSysteme(resultat.system()));
+    }
+    @PutMapping("/api/v1/character-creations/{id}/dnd/starting-equipment")
+    public ReponseCreationPersonnage equipementOrigines(@PathVariable UUID id, @RequestBody RequeteEquipement requete) {
+        var creation = creationCourante(id, requete.version());
+        require(requete.equipementHistorique() != null, "Renseigner l'équipement d'historique.");
+        var preparation = partie(creation, requete.preparation(), "equipementClasse", "outilEquipementClasse", "outilEquipementHistorique");
+        var resultat = creations.applyDndChoice(id, requete.version(), new ChoixEquipementOriginesDD52(requete.equipementHistorique().option(), preparation));
+        return decouverte.creation(resultat, guides.pourSysteme(resultat.system()));
+    }
+    private CreationPersonnageDD52 creationCourante(UUID id, Long version) {
+        require(version != null && version >= 0, "La version courante est obligatoire.");
+        var creation = creations.get(id);
+        if (creation.version() != version) throw new ConflitVersion();
+        require(creation instanceof CreationPersonnageDD52, "Cette création n'est pas une création D&D.");
+        return (CreationPersonnageDD52) creation;
+    }
+    private PreparationFicheDD52 partie(CreationPersonnageDD52 creation, JsonNode changements, String... chemins) {
+        require(changements != null && changements.isObject(), "Envoyer un objet de préparation.");
+        verifierPartie(changements, java.util.List.of(chemins));
+        try {
+            JsonNode avant = creation.donnees().preparation() == null ? json.createObjectNode() : json.valueToTree(creation.donnees().preparation());
+            return json.readerFor(PreparationFicheDD52.class).with(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).readValue(fusionner(avant, changements));
+        } catch (IOException e) { throw new ViolationRegles("Préparation invalide : vérifier les champs et leurs types."); }
+    }
+    private void verifierPartie(JsonNode valeur, java.util.List<String> chemins) {
+        require(valeur.isObject(), "Envoyer un objet pour cette rubrique.");
+        valeur.properties().forEach(e -> {
+            if (!chemins.contains(e.getKey())) {
+                var suite = chemins.stream().filter(c -> c.startsWith(e.getKey() + ".")).map(c -> c.substring(e.getKey().length() + 1)).toList();
+                require(!suite.isEmpty(), "Champ non modifiable dans cette étape : " + e.getKey());
+                verifierPartie(e.getValue(), suite);
+            }
+        });
+    }
     /** Fusion JSON : objet récursif, liste remplacée, null efface le champ. */
     private ObjectNode fusionner(JsonNode avant, JsonNode modifications) {
         ObjectNode resultat = avant != null && avant.isObject() ? ((ObjectNode) avant).deepCopy() : json.createObjectNode();

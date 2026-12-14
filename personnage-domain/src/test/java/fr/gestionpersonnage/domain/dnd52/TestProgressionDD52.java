@@ -20,13 +20,13 @@ class TestProgressionDD52 {
         assertEquals(p.dons(), c.donnees().preparation().dons());
         assertNull(c.donnees().preparation().equipementClasse()); assertNull(c.donnees().preparation().armurePortee());
         assertEquals(SelectionSortsDD52.vide(), c.donnees().preparation().sorts());
-        assertEquals(EtapeCreationDD52.COMPETENCES_CLASSE, c.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_ORIGINES, c.nextStep());
         c.choisirCompetencesClasse(Set.of("ARCANES", "HISTOIRE"), NOW);
-        assertEquals(EtapeCreationDD52.SORTS_DEPART, c.nextStep());
+        assertEquals(EtapeCreationDD52.EQUIPEMENT_ORIGINES, c.nextStep());
         c.choisirHistorique(HistoriqueDD52.ACOLYTE, NOW);
         assertEquals(p.identite(), c.donnees().preparation().identite());
         assertTrue(c.donnees().preparation().dons().isEmpty());
-        assertEquals(EtapeCreationDD52.DON_HISTORIQUE, c.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_ORIGINES, c.nextStep());
     }
 
     @Test void neReinitialiseQueLesChoixDOrigineLorsDuChangementEspece() {

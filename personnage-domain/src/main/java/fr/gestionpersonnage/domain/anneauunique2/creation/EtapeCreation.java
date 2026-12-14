@@ -6,23 +6,30 @@ import java.util.List;
 
 /** Parcours ordonné du jeu ; une étape indisponible ne peut pas être considérée comme renseignée. */
 public enum EtapeCreation implements fr.gestionpersonnage.domain.creation.EtapeCreation {
-    CULTURE(null, "Choisir une culture"),
-    AVANTAGE_CULTUREL(null, "Noter l’avantage culturel"),
-    ATTRIBUTS(null, "Déterminer les attributs par un profil proposé ou un dé de maîtrise"),
-    SEUILS_REUSSITE(null, "Calculer les SR de Corps, Cœur et Esprit"),
-    CARACTERISTIQUES_DERIVEES(null, "Calculer les caractéristiques dérivées"),
-    RANGS_COMPETENCES(null, "Noter les rangs de compétences"),
-    PARTICULARITES(null, "Choisir les particularités"),
-    NOM_AGE(null, "Choisir un nom et un âge"),
-    VOCATION(null, "Choisir une vocation"),
-    EXPERIENCE_ACQUISE(null, "Dépenser les points d’expérience acquise"),
-    EQUIPEMENT_DEPART(null, "Choisir l’équipement de départ"),
-    LANGUES_OPTIONNELLES(null, "Choisir des langues supplémentaires (facultatif)"),
-    MONTURE(null, "Choisir une monture de départ (facultatif)"),
-    VAILLANCE_SAGESSE(null, "Noter la Vaillance et la Sagesse, choisir la récompense et la vertu"),
-    RANGS_INITIAUX(VAILLANCE_SAGESSE, "Noter un point de Vaillance et un point de Sagesse"),
-    RECOMPENSE(VAILLANCE_SAGESSE, "Choisir la récompense de départ"),
-    VERTU(VAILLANCE_SAGESSE, "Choisir la vertu de départ");
+    ORIGINES_AU(null, "Origines"),
+    CULTURE(ORIGINES_AU, "Culture"),
+    AVANTAGE_CULTUREL(ORIGINES_AU, "Bonus culturel"),
+    ATTRIBUTS(ORIGINES_AU, "Attributs"),
+    SEUILS_REUSSITE(ORIGINES_AU, "Seuils de réussite"),
+    CARACTERISTIQUES_DERIVEES(ORIGINES_AU, "Valeurs calculées"),
+    TALENTS_AU(null, "Talents"),
+    RANGS_COMPETENCES(TALENTS_AU, "Compétences"),
+    PARTICULARITES(TALENTS_AU, "Particularités"),
+    NOM_AGE(TALENTS_AU, "Âge"),
+    VOCATION(TALENTS_AU, "Vocation"),
+    APTITUDES_VOCATION(TALENTS_AU, "Aptitudes de vocation"),
+    EXPERIENCE_ACQUISE(TALENTS_AU, "Expérience"),
+    EQUIPEMENT_AU(null, "Équipement"),
+    EQUIPEMENT_DEPART(EQUIPEMENT_AU, "Équipement de départ"),
+    LANGUES_OPTIONNELLES(EQUIPEMENT_AU, "Langues (facultatif)"),
+    MONTURE(EQUIPEMENT_AU, "Monture (facultatif)"),
+    ATOUTS_AU(null, "Atouts"),
+    VAILLANCE_SAGESSE(ATOUTS_AU, "Vaillance et Sagesse"),
+    RANGS_INITIAUX(VAILLANCE_SAGESSE, "Rangs initiaux"),
+    RECOMPENSE(ATOUTS_AU, "Récompense"),
+    VERTU(ATOUTS_AU, "Vertu"),
+    FINAL_AU(null, "Finalisation"),
+    FINALISER(FINAL_AU, "Vérification et finalisation");
 
     private final EtapeCreation parent;
     private final String libelle;
@@ -58,13 +65,15 @@ public enum EtapeCreation implements fr.gestionpersonnage.domain.creation.EtapeC
             case RECOMPENSE -> creation.donnees().preparation().recompense() != null;
             case VERTU -> creation.donnees().preparation().vertu() != null;
             case ATTRIBUTS, SEUILS_REUSSITE, CARACTERISTIQUES_DERIVEES, RANGS_INITIAUX -> creation.details().attributeSet() != null;
-            case VOCATION -> origine != null && origine.calling() != null && creation.donnees().preparation().favoritesVocation().size() == 2;
+            case VOCATION -> origine != null && origine.calling() != null;
+            case APTITUDES_VOCATION -> origine != null && origine.calling() != null && creation.donnees().preparation().favoritesVocation().size() == 2;
+            case ORIGINES_AU, TALENTS_AU, EQUIPEMENT_AU, ATOUTS_AU, FINAL_AU, FINALISER -> true;
             case VAILLANCE_SAGESSE, LANGUES_OPTIONNELLES, MONTURE -> true;
         };
     }
 
     public static EtapeCreation prochaine(CreationPersonnageAnneauUnique2 creation) {
         return Arrays.stream(values()).filter(etape -> !etape.estRenseignee(creation)).findFirst()
-                .orElse(null);
+                .orElse(creation.status() == fr.gestionpersonnage.domain.creation.StatutCreationPersonnage.FINALIZED ? null : FINALISER);
     }
 }

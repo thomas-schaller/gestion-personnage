@@ -945,3 +945,73 @@ converties à la lecture par catégorie de champ, sans modifier noms, histoire,
 objets utiles narratifs ni valeurs d'équipement acquises. Les anciennes fiches
 conservent leurs effets et valeurs ; les nouveaux choix d'équipement passent
 par les contrôles du catalogue. Aucune migration SQL n'est nécessaire.
+
+
+## Parcours D&D version 2 et origines atomiques
+
+Les guides D&D exposent `workflowVersion: 2`. `steps` est la source de l’ordre et
+des sous-étapes ; `nextStep` est déterminé par le domaine, y compris pour les
+brouillons existants. `fields` contient les chemins des champs éditables d’une
+sous-étape utilisant une route commune. Les actions regroupées ont un schéma
+complet et publient `x-sections` : `id`, `title`, `fields`, `facts` (libellé et
+valeurs des acquis). Les clients présentent ces métadonnées sans fabriquer des
+étapes intermédiaires ni recalculer leur complétude.
+
+- `PUT /api/v1/character-creations/{id}/dnd/origin-proficiencies`
+  (`choose-origin-proficiencies`, étape `MAITRISES_ORIGINES`) : corps `version`,
+  `competencesClasse: {competences: [...]}` et `preparation`, limitée à `dons` et
+  `capacites.{outilsClasse,outilsHistorique,expertises}`. Les acquis sont combinés
+  puis validés avant toute mutation. Le don d’historique, les quotas, l’absence
+  de doublons et les expertises sont vérifiés dans le domaine.
+- `PUT /api/v1/character-creations/{id}/dnd/starting-equipment`
+  (`choose-starting-equipment`, étape `EQUIPEMENT_ORIGINES`) : corps `version`,
+  `equipementHistorique: {option: "A"}` et `preparation`, limitée à
+  `equipementClasse`, `outilEquipementClasse`, `outilEquipementHistorique`.
+  Les deux lots et les éventuels outils sont validés ensemble avant persistance.
+
+Une réussite augmente la version une seule fois. Un refus 422 laisse la création
+et sa version inchangées ; une version périmée renvoie 409. Les champs étrangers
+à chaque groupe sont refusés. Les anciennes routes individuelles restent
+compatibles mais n’apparaissent plus comme sous-étapes autonomes du guide.
+Les dés restent produits par le carnet et sont transmis lors de la répartition
+des caractéristiques, conformément au contrat existant.
+
+
+### Anneau Unique — parcours publié, version 2
+
+Le guide de l’Anneau Unique publie aussi `workflowVersion: 2`. Les cinq groupes
+`ORIGINES_AU`, `TALENTS_AU`, `EQUIPEMENT_AU`, `ATOUTS_AU` et `FINAL_AU` sont fournis
+par le service, avec leurs sous-étapes, libellés courts, descriptions et actions.
+`VOCATION` choisit la vocation ; `APTITUDES_VOCATION` renseigne ses compétences
+favorites et, pour le Champion, son ennemi juré. Le nom est repris de la création ;
+`NOM_AGE` ne demande que l’âge. `FINALISER` publie l’action de finalisation et
+est indiqué par `nextStep` lorsque les choix obligatoires sont complets.
+
+Le guide contextualisé (`links.guide`) contient `summary`, une liste de couples
+`titre` / `valeur` : culture, vocation, niveau de vie, avantage culturel,
+attributs, seuils et valeurs dérivées déjà calculés. `available` indique les
+actions pertinentes au regard des choix sauvegardés (bonus culturel, monture,
+équipement, récompense, etc.). Le client utilise ce guide après chaque mutation.
+
+Les schémas des actions publient leurs listes filtrées, titres et contraintes :
+profils culturels, compétences, particularités, ennemis jurés, armes et protections
+accessibles, objets utiles, expérience, vertus et récompenses. Le domaine reste
+l’autorité de validation. Les données de présentation supplémentaires sont :
+
+- `x-initial-values` : corps initial de saisie, sans écraser les nouveaux choix
+  par les anciennes valeurs lors de l’envoi ; `defaults` porte toujours la version.
+- `x-variants` : liste ordonnée `{path, value, schema}`. Lorsque le chemin pointé
+  dans la saisie est égal à `value`, fusionner récursivement `schema` au schéma
+  de base ; les tableaux et scalaires remplacent leur valeur précédente. Repartir
+  du schéma de base à chaque changement. Cela décrit les combats distincts,
+  les choix conditionnels de vertus et les cibles de récompenses.
+- `x-hidden-value` : valeur à envoyer pour un champ masqué (`[]` ou `null`) afin
+  de retirer les anciens choix devenus sans objet.
+- `x-budget` : `{path, total, title, costs}` ; `costs` donne, pour chaque champ et
+  valeur sélectionnable, le coût à additionner. Le client affiche le total et
+  contrôle l’égalité avec le budget publié, sans recalculer les règles de coûts.
+
+Les anciens corps, routes et sauvegardes restent acceptés. Aucun changement de
+base ni migration des personnages n’est nécessaire. Les clients utilisant le
+guide doivent suivre la hiérarchie et les actions publiées plutôt qu’un ordre
+ou des identifiants de sous-étapes codés en dur.

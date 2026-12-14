@@ -21,12 +21,14 @@ public final class ActionsCreationDD52 implements FournisseurActionsCreation {
             action("choose-species","Choisir une espèce",c,"especeDD52","ESPECE").catalogue("species","/speciesDefinitions"),
             action("set-attributes","Répartir les caractéristiques",c,"attributes","GENERER_VALEURS","ATTRIBUER_VALEURS","AJUSTER_VALEURS").decision("dnd"),
             action("roll-attributes","Tirer les caractéristiques",c,"tirerCaracteristiquesDD52","GENERER_VALEURS"),
-            action("choose-skills","Choisir les compétences de classe",c,"choixDD52","COMPETENCES_CLASSE").decision("competencesClasse"),
+            action("choose-origin-proficiencies","Maîtrises et don",ControleurPreparationDD52.class,"maitrisesOrigines","MAITRISES_ORIGINES").champs("version","competencesClasse","preparation").structure("preparation",PreparationFicheDD52.class),
+            action("choose-starting-equipment","Équipement de départ",ControleurPreparationDD52.class,"equipementOrigines","EQUIPEMENT_ORIGINES").champs("version","equipementHistorique","preparation").structure("preparation",PreparationFicheDD52.class),
+            action("choose-skills","Choisir les compétences de classe",c,"choixDD52").decision("competencesClasse"),
             action("choose-languages","Choisir les langues",c,"choixDD52","LANGUES").decision("langues"),
-            action("choose-background-equipment","Choisir l'équipement d'historique",c,"choixDD52","EQUIPEMENT_HISTORIQUE").decision("equipementHistorique"),
+            action("choose-background-equipment","Choisir l'équipement d'historique",c,"choixDD52").decision("equipementHistorique"),
             action("save-preparation","Sauvegarder la préparation",ControleurPreparationDD52.class,"sauvegarder",
-                "DON_HISTORIQUE","MAITRISES_HISTORIQUE","HERITAGE_ESPECE","TAILLE","CHOIX_ESPECE","PASSE_PRESENT","APPARENCE_PERSONNALITE","ALIGNEMENT","AFFINER_PERSONNALITE",
-                "APTITUDES_CLASSE","SORTS_DEPART","EQUIPEMENT_CLASSE","CLASSE_ARMURE","ARMES_DEPART","AGE").decision("preparation").structure("preparation",PreparationFicheDD52.class),
+                "HERITAGE_ESPECE","TAILLE","CHOIX_ESPECE","PASSE_PRESENT","APPARENCE_PERSONNALITE","ALIGNEMENT","AFFINER_PERSONNALITE",
+                "APTITUDES_CLASSE","SORTS_DEPART","EQUIPEMENT_CLASSE","CLASSE_ARMURE","ARMES_DEPART","AGE","GENRE").decision("preparation").structure("preparation",PreparationFicheDD52.class),
             action("validate-core","Valider le noyau",c,"validateCore"),
             action("finalize","Finaliser le personnage",ControleurFichesDD52.class,"finaliser","VERIFICATION_FINALE"));
     }

@@ -27,15 +27,12 @@ class TestParcoursCreation {
         assertEquals(List.of(EtapeCreationDD52.NIVEAU_EXPERIENCE, EtapeCreationDD52.FORMATIONS_ARMURES),
                 EtapeCreationDD52.CLASSE.sousEtapes());
         assertTrue(EtapeCreationDD52.HISTORIQUE.sousEtapes().contains(EtapeCreationDD52.LANGUES));
-        assertEquals(List.of("CULTURE", "AVANTAGE_CULTUREL", "ATTRIBUTS", "SEUILS_REUSSITE", "CARACTERISTIQUES_DERIVEES",
-                        "RANGS_COMPETENCES", "PARTICULARITES", "NOM_AGE", "VOCATION", "EXPERIENCE_ACQUISE",
-                        "EQUIPEMENT_DEPART", "LANGUES_OPTIONNELLES", "MONTURE", "VAILLANCE_SAGESSE"),
+        assertEquals(List.of("ORIGINES_AU", "TALENTS_AU", "EQUIPEMENT_AU", "ATOUTS_AU", "FINAL_AU"),
                 fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.parcours().stream().map(EtapeCreation::identifiant).toList());
         assertTrue(EtapeCreationDD52.CLASSE.priseEnCharge());
         assertTrue(EtapeCreationDD52.FINALISATION.priseEnCharge());
         assertTrue(fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.VAILLANCE_SAGESSE.priseEnCharge());
-        assertEquals(List.of(fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.RANGS_INITIAUX, fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.RECOMPENSE,
-                fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.VERTU), fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.VAILLANCE_SAGESSE.sousEtapes());
+        assertEquals(List.of(fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.RANGS_INITIAUX), fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.VAILLANCE_SAGESSE.sousEtapes());
         // Le rejet de cette opération invalide est précisément le comportement testé.
         //noinspection DataFlowIssue
         assertThrows(UnsupportedOperationException.class, () -> EtapeCreationDD52.parcours().clear());
@@ -93,13 +90,13 @@ class TestParcoursCreation {
                 .choisirClasse(ClassePersonnageDD52.FIGHTER, INSTANT)
                 .choisirHistorique(HistoriqueDD52.SOLDAT, INSTANT);
         assertEquals("ATTAQUANT_SAUVAGE", creation.donnees().preparation().dons().getFirst().identifiant());
-        assertEquals(EtapeCreationDD52.MAITRISES_HISTORIQUE, creation.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_ORIGINES, creation.nextStep());
         creation.choisirHistorique(HistoriqueDD52.CRIMINEL, INSTANT);
         assertEquals("VIGILANT", creation.donnees().preparation().dons().getFirst().identifiant());
-        assertEquals(EtapeCreationDD52.EQUIPEMENT_HISTORIQUE, creation.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_ORIGINES, creation.nextStep());
         creation.choisirHistorique(HistoriqueDD52.SAGE, INSTANT);
         assertTrue(creation.donnees().preparation().dons().isEmpty());
-        assertEquals(EtapeCreationDD52.DON_HISTORIQUE, creation.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_ORIGINES, creation.nextStep());
     }
 
 }

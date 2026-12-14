@@ -13,7 +13,8 @@ public final class SchemaRequete {
     @SuppressWarnings("unused")
     public SchemaRequete(ObjectMapper json) { this.json=json; }
     public void verifier(DefinitionAction action) { pour(action,null); }
-    public ObjectNode pour(DefinitionAction action,Object options) {
+    public ObjectNode pour(DefinitionAction action,Object options) { return pour(action,options,null); }
+    public ObjectNode pour(DefinitionAction action,Object options,fr.gestionpersonnage.domain.creation.CreationPersonnage creation) {
         var schema=decrire(action.requestType(),0);
         schema.put("$schema","https://json-schema.org/draft/2020-12/schema");
         var proprietes=(ObjectNode)schema.path("properties");
@@ -42,7 +43,9 @@ public final class SchemaRequete {
         requis.addAll(action.fields()); requis.addAll(action.catalogs().keySet());
         if(action.id().equals("create")) requis.add("system");
         var obligatoires=schema.putArray("required"); requis.forEach(obligatoires::add);
-        return schema;
+        schema = PresentationParcoursDD52.enrichir(action.id(),schema,creation,json);
+        return options instanceof fr.gestionpersonnage.domain.anneauunique2.creation.Options au
+                ? PresentationParcoursAnneauUnique.enrichir(action.id(),schema,creation,au,json) : schema;
     }
     /** Un PATCH autorise null pour effacer chaque champ de préparation. */
     private void rendreEffacables(JsonNode schema) {

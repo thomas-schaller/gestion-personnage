@@ -37,7 +37,7 @@ class TestFinalisationAnneauUnique {
     }
     @Test void finaliseLesSixCulturesAvecDesRessourcesPleinesEtDesObjetsIndependants() {
         for (var culture : CatalogueCulturesCreation.livreDeBase().toutes()) {
-            var c = creation(culture.identifiant()); assertTrue(c.estTerminee()); assertNull(c.nextStep());
+            var c = creation(culture.identifiant()); assertTrue(c.estTerminee()); assertEquals(fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.FINALISER, c.nextStep());
             var fiche = c.finaliser();
             assertEquals(c.donnees().caracteristiquesDerivees().enduranceMax() + 2, fiche.enduranceMax());
             assertEquals(fiche.enduranceMax(), fiche.getEndurance()); assertEquals(fiche.espoirMax(), fiche.getEspoir());

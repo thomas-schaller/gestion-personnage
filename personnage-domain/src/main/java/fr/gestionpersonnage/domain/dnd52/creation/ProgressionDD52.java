@@ -14,6 +14,8 @@ final class ProgressionDD52 {
             case FORMATIONS_ARMURES -> d.classe() != null && d.classe().configuration().renseignee();
             case ORIGINES, CARACTERISTIQUES, FINALISATION -> true;
             case HISTORIQUE -> d.historique() != null;
+            case MAITRISES_ORIGINES -> valide(() -> verifierMaitrises(d));
+            case EQUIPEMENT_ORIGINES -> valide(() -> verifierEquipement(d));
             case DON_HISTORIQUE -> don(d, 0);
             case MAITRISES_HISTORIQUE -> d.historique() != null && valide(() ->
                     CatalogueOutilsDD52.verifier(c.outilsHistorique(), d.historique().configuration().choixOutils()));
@@ -49,6 +51,21 @@ final class ProgressionDD52 {
             case NOM -> !creation.name().isBlank();
             case VERIFICATION_FINALE -> FinalisationDD52.manquants(d).isEmpty();
         };
+    }
+    static void verifierMaitrises(DonneesCreationDD52 d) {
+        fr.gestionpersonnage.domain.ViolationRegles.require(d.classe() != null && d.historique() != null && d.preparation() != null, "Choisir la classe et l'historique avant les maîtrises.");
+        var c = d.preparation().capacites();
+        fr.gestionpersonnage.domain.ViolationRegles.require(d.competencesClasse().size() == d.classe().configuration().nombreCompetences(), "Compléter les compétences de classe.");
+        CatalogueOutilsDD52.verifier(c.outilsClasse(), d.classe().configuration().choixOutils());
+        CatalogueOutilsDD52.verifier(c.outilsHistorique(), d.historique().configuration().choixOutils());
+        fr.gestionpersonnage.domain.ViolationRegles.require(Collections.disjoint(c.outilsClasse(), d.outilsMaitrises()) && Collections.disjoint(c.outilsHistorique(), d.outilsMaitrises()) && Collections.disjoint(c.outilsClasse(), c.outilsHistorique()), "Choisir de nouvelles maîtrises d'outils distinctes.");
+        fr.gestionpersonnage.domain.ViolationRegles.require(don(d, 0), "Compléter les choix du don d'historique.");
+        fr.gestionpersonnage.domain.ViolationRegles.require(c.expertises().size() == d.classe().configuration().profilCapacites().nombreExpertises() && FinalisationDD52.competences(d).containsAll(c.expertises()), "Choisir les expertises parmi les compétences maîtrisées.");
+    }
+    static void verifierEquipement(DonneesCreationDD52 d) {
+        fr.gestionpersonnage.domain.ViolationRegles.require(d.classe() != null && d.equipementHistorique() != null && d.preparation() != null && d.preparation().equipementClasse() != null, "Choisir les équipements de classe et d'historique.");
+        FinalisationDD52.equipement(d);
+        ReglesAchatsDD52.verifier(d);
     }
     private static boolean don(DonneesCreationDD52 d, int index) {
         if (d.historique() == null || d.preparation() == null || d.preparation().dons().size() <= index) return false;

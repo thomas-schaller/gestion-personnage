@@ -160,7 +160,7 @@ public final class FinalisationDD52 {
     private static Set<String> outilsSansDons(DonneesCreationDD52 d) {
         var outils = new TreeSet<>(d.outilsMaitrises()); outils.addAll(d.preparation().capacites().outilsClasse()); outils.addAll(d.preparation().capacites().outilsHistorique()); return outils;
     }
-    private static Set<String> competences(DonneesCreationDD52 d) {
+    static Set<String> competences(DonneesCreationDD52 d) {
         var valeurs = new TreeSet<>(d.competences()); valeurs.addAll(d.preparation().capacites().competencesEspece());
         d.preparation().dons().forEach(don -> don.maitrises().stream().filter(COMPETENCES::containsKey).forEach(valeurs::add)); return valeurs;
     }
@@ -173,7 +173,7 @@ public final class FinalisationDD52 {
         if ("PROTECTEUR".equals(d.preparation().capacites().ordre())) valeurs.add("ARMURES_LOURDES");
         if ("GARDIEN".equals(d.preparation().capacites().ordre())) valeurs.add("ARMURES_INTERMEDIAIRES"); return valeurs;
     }
-    private static List<String> equipement(DonneesCreationDD52 d) {
+    static List<String> equipement(DonneesCreationDD52 d) {
         var valeurs = new ArrayList<String>();
         for (String objet : equipementClasse(d).objets()) {
             if (objet.contains("(au choix)")) {

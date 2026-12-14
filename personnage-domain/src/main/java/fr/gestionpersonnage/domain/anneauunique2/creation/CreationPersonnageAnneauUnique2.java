@@ -196,7 +196,7 @@ public final class CreationPersonnageAnneauUnique2 implements fr.gestionpersonna
             case ChoixParticularites ignored -> EtapeCreation.PARTICULARITES;
             case ChoixAge ignored -> EtapeCreation.NOM_AGE;
             case ChoixAvantageCulturel ignored -> EtapeCreation.AVANTAGE_CULTUREL;
-            case ChoixAptitudesVocation ignored -> EtapeCreation.VOCATION;
+            case ChoixAptitudesVocation ignored -> EtapeCreation.APTITUDES_VOCATION;
             case ChoixExperience ignored -> EtapeCreation.EXPERIENCE_ACQUISE;
             case ChoixEquipement ignored -> EtapeCreation.EQUIPEMENT_DEPART;
             case ChoixLangues ignored -> EtapeCreation.LANGUES_OPTIONNELLES;
