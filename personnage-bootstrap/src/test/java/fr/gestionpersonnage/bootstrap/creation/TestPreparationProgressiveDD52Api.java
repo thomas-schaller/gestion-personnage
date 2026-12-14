@@ -41,31 +41,28 @@ class TestPreparationProgressiveDD52Api {
     private void etape(JsonNode c, String attendue) { assertThat(c.get("nextStep").asText()).isEqualTo(attendue); }
 
     @Test void parcourtChaqueEtapeDansLOrdreEnRelisantLeBrouillonApresChaqueSauvegarde() throws Exception {
-        var c = debut("FIGHTER", "SOLDAT"); etape(c, "DON_HISTORIQUE");
-        c = preparer(c, "{\"dons\":[{\"identifiant\":\"ATTAQUANT_SAUVAGE\"}]}"); etape(c, "MAITRISES_HISTORIQUE");
+        var c = debut("FIGHTER", "SOLDAT"); etape(c, "MAITRISES_HISTORIQUE");
+        assertThat(c.at("/dnd/donnees/preparation/dons/0/identifiant").asText()).isEqualTo("ATTAQUANT_SAUVAGE");
         c = preparer(c, "{\"capacites\":{\"outilsHistorique\":[\"JEU_DE_DES\"]}}"); etape(c, "EQUIPEMENT_HISTORIQUE");
         c = choisir(c, "/dnd/choices", Map.of("equipementHistorique", Map.of("option", "A"))); etape(c, "ESPECE");
         c = choisir(c, "/dnd/species", Map.of("species", "DWARF")); etape(c, "TAILLE");
         assertThat(c.at("/dnd/donnees/preparation/dons/0/identifiant").asText()).isEqualTo("ATTAQUANT_SAUVAGE");
         assertThat(c.at("/dnd/donnees/preparation/capacites/outilsHistorique/0").asText()).isEqualTo("JEU_DE_DES");
-        c = preparer(c, "{\"identite\":{\"taille\":\"MOYENNE\"}}"); etape(c, "PASSE_PRESENT");
-        c = preparer(c, "{\"identite\":{\"passe\":\"Ancien soldat\",\"present\":\"En voyage\"}}"); etape(c, "LANGUES");
+        c = preparer(c, "{\"identite\":{\"taille\":\"MOYENNE\"}}"); etape(c, "LANGUES");
         c = choisir(c, "/dnd/choices", Map.of("langues", Map.of("langues", List.of("ELFIQUE", "NAIN")))); etape(c, "GENERER_VALEURS");
         c = choisir(c, "/attributes", Map.of("dnd", Map.of("scores", Map.of("FORCE",15,"DEXTERITE",14,"CONSTITUTION",13,"INTELLIGENCE",10,"SAGESSE",12,"CHARISME",8), "bonuses", Map.of("FORCE",2,"CONSTITUTION",1))));
-        etape(c, "APPARENCE_PERSONNALITE");
-        c = preparer(c, "{\"identite\":{\"apparence\":\"Brun\",\"personnalite\":\"Calme\"}}"); etape(c, "ALIGNEMENT");
+        etape(c, "ALIGNEMENT");
         c = preparer(c, "{\"identite\":{\"alignement\":\"NEUTRE\"}}"); etape(c, "COMPETENCES_CLASSE");
         c = choisir(c, "/dnd/choices", Map.of("competencesClasse", Map.of("competences", List.of("ACROBATIES", "PERCEPTION")))); etape(c, "APTITUDES_CLASSE");
         c = preparer(c, "{\"capacites\":{\"styleCombat\":\"DEFENSE\"}}"); etape(c, "APTITUDES_CLASSE");
         c = preparer(c, "{\"capacites\":{\"bottesArmes\":[\"EPEE_A_DEUX_MAINS\",\"EPEE_LONGUE\",\"ARC_COURT\"]}}"); etape(c, "EQUIPEMENT_CLASSE");
         c = preparer(c, "{\"equipementClasse\":\"A\",\"armurePortee\":\"COTTE_DE_MAILLES\"}"); etape(c, "AGE");
-        c = preparer(c, "{\"identite\":{\"age\":30}}"); etape(c, "GENRE");
-        c = preparer(c, "{\"identite\":{\"genre\":\"Masculin\"}}"); etape(c, "NOM");
-        assertThat(c.at("/dnd/donnees/preparation/identite/passe").asText()).isEqualTo("Ancien soldat");
+        c = preparer(c, "{\"identite\":{\"age\":30}}"); etape(c, "NOM");
+        assertThat(c.at("/dnd/donnees/preparation/identite/passe").isMissingNode()).isTrue();
         c = choisir(c, "/identity", Map.of("name", "Armand"));
         assertThat(c.path("nextStep").isNull() || c.path("nextStep").isMissingNode()).isTrue(); assertThat(c.at("/dnd/elementsManquants").isEmpty()).isTrue();
         mvc.perform(post(chemin(c) + "/dnd/finalize").contentType("application/json").content(json.writeValueAsString(Map.of("version", c.get("version").asLong()))))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.nom").value("Armand")).andExpect(jsonPath("$.passe").value("Ancien soldat"));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.nom").value("Armand")).andExpect(jsonPath("$.passe").value(""));
         mvc.perform(patch(chemin(c) + "/dnd/preparation").contentType("application/json").content(json.writeValueAsString(Map.of("version", c.get("version").asLong() + 1, "preparation", Map.of("identite", Map.of("age", 40))))))
                 .andExpect(status().isUnprocessableContent());
     }
@@ -103,6 +100,20 @@ class TestPreparationProgressiveDD52Api {
                 .content(json.writeValueAsString(Map.of("version", c.get("version").asLong(), "preparation", Map.of("sorts", Map.of("toursDeMagie", List.of("ASSISTANCE")))))))
                 .andExpect(status().isUnprocessableContent());
     }
+    @Test void enregistreLesDesExternesSansAppelerLeGenerateurDuGestionnaire() throws Exception {
+        var c = debut("FIGHTER", "CRIMINEL");
+        c = choisir(c,"/dnd/species",Map.of("species","DWARF"));
+        var tirages = List.of(List.of(1,2,3,4),List.of(6,6,6,1),List.of(1,1,1,1),List.of(4,4,4,4),List.of(5,5,5,5),List.of(2,2,2,2));
+        var scores = Map.of("FORCE",9,"DEXTERITE",18,"CONSTITUTION",3,"INTELLIGENCE",12,"SAGESSE",15,"CHARISME",6);
+        c = choisir(c,"/attributes",Map.of("dnd",Map.of("scores",scores,"bonuses",Map.of("DEXTERITE",2,"CONSTITUTION",1),"methode","TIRAGE_AUX_DES","tirages",tirages)));
+        assertThat(c.at("/dnd/abilities/methode").asText()).isEqualTo("TIRAGE_AUX_DES");
+        var relue = lire(mvc.perform(get(chemin(c))).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        assertThat(relue.at("/dnd/donnees/tiragesCaracteristiques")).isEqualTo(c.at("/dnd/abilities/tirages"));
+        assertThat(relue.at("/dnd/calculated/scores/DEXTERITE").asInt()).isEqualTo(20);
+        mvc.perform(put(chemin(c)+"/attributes").contentType("application/json").content(json.writeValueAsString(Map.of("version",c.get("version").asLong(),"dnd",Map.of("scores",Map.of("FORCE",10,"DEXTERITE",18,"CONSTITUTION",3,"INTELLIGENCE",12,"SAGESSE",15,"CHARISME",6),"bonuses",Map.of("DEXTERITE",2,"CONSTITUTION",1),"methode","TIRAGE_AUX_DES","tirages",tirages)))))
+                .andExpect(status().isUnprocessableContent());
+    }
+
     @Test void sauvegardeEtRepartitLeTirageServeurAvecControleDeVersion() throws Exception {
         var c = debut("FIGHTER", "CRIMINEL");
         c = choisir(c,"/dnd/species",Map.of("species","DWARF"));

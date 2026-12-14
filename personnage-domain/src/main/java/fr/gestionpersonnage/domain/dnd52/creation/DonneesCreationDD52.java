@@ -66,7 +66,10 @@ public record DonneesCreationDD52(ClassePersonnageDD52 classe, HistoriqueDD52 hi
     public DonneesCreationDD52 avecHistorique(HistoriqueDD52 valeur, CaracteristiquesDD52 caracteristiques) {
         var competences = Collections.disjoint(competencesClasse, valeur.configuration().competencesMaitrisees()) ? competencesClasse : Set.<String>of();
         var equipement = Objects.equals(historique, valeur) ? equipementHistorique : null;
-        return construire(classe, valeur, espece, competences, languesChoisies, equipement, scoresInitiaux, caracteristiques).avecPreparation(preparation == null || Objects.equals(historique, valeur) ? preparation : preparation.apresHistorique());
+        var choix = preparation == null ? PreparationFicheDD52.vide()
+                : Objects.equals(historique, valeur) ? preparation : preparation.apresHistorique();
+        choix = choix.avecDonHistoriqueAutomatique(valeur.configuration().donOrigine());
+        return construire(classe, valeur, espece, competences, languesChoisies, equipement, scoresInitiaux, caracteristiques).avecPreparation(choix);
     }
     public DonneesCreationDD52 avecEspece(EspeceDD52 valeur, CaracteristiquesDD52 caracteristiques) {
         return construire(classe, historique, valeur, competencesClasse, languesChoisies, equipementHistorique, scoresInitiaux, caracteristiques).avecPreparation(preparation == null || Objects.equals(espece, valeur) ? preparation : preparation.apresEspece(valeur.configuration()));

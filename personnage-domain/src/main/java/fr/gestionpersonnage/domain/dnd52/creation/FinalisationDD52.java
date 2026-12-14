@@ -27,7 +27,7 @@ public final class FinalisationDD52 {
         if (d.preparation() == null) erreurs.add("Renseigner les décisions de finalisation.");
         else {
             var p = d.preparation();
-            if (!p.identite().complete()) erreurs.add("Compléter l'identité, les descriptions, la taille et l'alignement.");
+            if (!p.identite().complete()) erreurs.add("Compléter l’âge, la taille et l’alignement.");
             if (p.equipementClasse() == null) erreurs.add("Choisir l'équipement de classe.");
             if (p.armurePortee() == null) erreurs.add("Choisir l'armure portée ou AUCUNE.");
             if (p.dons().isEmpty()) erreurs.add("Compléter les dons d'origine.");
@@ -334,8 +334,8 @@ public final class FinalisationDD52 {
         var armes = inventaire.stream().filter(objet -> CatalogueArmesDD52.ARMES.values().stream().anyMatch(arme -> objet.equals(arme.nom()) || objet.startsWith(arme.nom() + " (") || objet.contains("(" + arme.nom() + ")"))).toList();
         var aptitudes = new TreeSet<>(d.aptitudesClasse()); if (p.capacites().ordre() != null) aptitudes.add(p.capacites().ordre()); if (p.capacites().styleCombat() != null) aptitudes.add(p.capacites().styleCombat()); if (p.capacites().invocation() != null) aptitudes.add(p.capacites().invocation());
         var fiche = new FichePersonnageDD52(id, nom, identite.age(), d.classe(), 1, 0, formationsArmures(d), d.historique(), d.espece(), dons, maitrises, inventaire, langues,
-                identite.passe(), identite.present(), v.scores(), identite.apparence(), identite.personnalite(), identite.alignement(), aptitudes, d.jetsSauvegarde(), bonus,
-                10 + bonus.get("PERCEPTION"), pointsVie, v.hitDie(), v.baseInitiative() + (dons.contains("VIGILANT") ? v.proficiencyBonus() : 0), classeArmure(d), armes, List.copyOf(sorts), identite.genre());
+                Objects.toString(identite.passe(), ""), Objects.toString(identite.present(), ""), v.scores(), Objects.toString(identite.apparence(), ""), Objects.toString(identite.personnalite(), ""), identite.alignement(), aptitudes, d.jetsSauvegarde(), bonus,
+                10 + bonus.get("PERCEPTION"), pointsVie, v.hitDie(), v.baseInitiative() + (dons.contains("VIGILANT") ? v.proficiencyBonus() : 0), classeArmure(d), armes, List.copyOf(sorts), Objects.toString(identite.genre(), "Non précisé"));
         var bottes = new TreeMap<String,String>(); p.capacites().bottesArmes().forEach(arme -> bottes.put(arme,CatalogueArmesDD52.arme(arme).botte()));
         var heritage = ReglesHeritageDD52.option(d);
         var resistances = new TreeSet<>(d.espece().configuration().resistances());

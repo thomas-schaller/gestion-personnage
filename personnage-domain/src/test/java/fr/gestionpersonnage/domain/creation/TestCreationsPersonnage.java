@@ -73,10 +73,10 @@ class TestCreationsPersonnage {
         var complete = origine.choisirCaracteristiques(caracteristiquesDD52(), INSTANT.plusSeconds(2));
         CreationPersonnage validee = complete.validateCore(INSTANT.plusSeconds(3));
         assertEquals(13, complete.calculerValeurs().baseHitPoints());
-        assertEquals(EtapeCreationDD52.DON_HISTORIQUE, validee.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_HISTORIQUE, validee.nextStep());
         assertEquals(3, validee.version());
         var modifiee = assertInstanceOf(CreationPersonnageDD52.class, validee).choisirOrigine(origineDD52(), INSTANT.plusSeconds(4));
-        assertEquals(EtapeCreationDD52.DON_HISTORIQUE, modifiee.nextStep());
+        assertEquals(EtapeCreationDD52.MAITRISES_HISTORIQUE, modifiee.nextStep());
         assertEquals(StatutCreationPersonnage.DRAFT, modifiee.status());
         org.junit.jupiter.api.Assertions.assertNotNull(modifiee.details().abilities());
         assertEquals(13, modifiee.calculerValeurs().baseHitPoints());
@@ -100,7 +100,7 @@ class TestCreationsPersonnage {
             assertEquals(creation.id(), renommee.id());
             assertEquals(creation.createdAt(), renommee.createdAt());
             assertEquals(StatutCreationPersonnage.CORE_VALIDATED, renommee.status());
-            assertEquals(creation instanceof CreationPersonnageDD52 ? EtapeCreationDD52.DON_HISTORIQUE
+            assertEquals(creation instanceof CreationPersonnageDD52 ? EtapeCreationDD52.MAITRISES_HISTORIQUE
                     : fr.gestionpersonnage.domain.anneauunique2.creation.EtapeCreation.RANGS_COMPETENCES, renommee.nextStep());
             assertSame(creation, renommee);
             assertEquals(versionInitiale + 2, renommee.version());

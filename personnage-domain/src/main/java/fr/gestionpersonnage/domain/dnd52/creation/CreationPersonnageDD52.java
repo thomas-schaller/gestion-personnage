@@ -113,9 +113,10 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
     public CreationPersonnageDD52 choisirCaracteristiques(CaracteristiquesDD52 caracteristiques, Instant instant) {
         require(caracteristiques != null, "Les caractéristiques sont obligatoires.");
         require(details.origin() != null && details.origin().complete(), "Compléter l'origine avant les caractéristiques.");
-        require(caracteristiques.methode() != MethodeCaracteristiquesDD52.TIRAGE_AUX_DES
-                || caracteristiques.tirages().equals(donnees().tiragesCaracteristiques()), "Utiliser les dés générés et sauvegardés par le serveur.");
-        return enregistrer(donnees().avecCaracteristiques(caracteristiques), caracteristiques, instant);
+        // Les dés sont produits par le carnet, puis validés par CaracteristiquesDD52.
+        var donnees = caracteristiques.methode() == MethodeCaracteristiquesDD52.TIRAGE_AUX_DES
+                ? donnees().avecTirages(caracteristiques.tirages()) : donnees();
+        return enregistrer(donnees.avecCaracteristiques(caracteristiques), caracteristiques, instant);
     }
 
     public void choisirCompetencesClasse(Set<String> competences, Instant instant) {

@@ -8,6 +8,7 @@ import static fr.gestionpersonnage.domain.ViolationRegles.require;
 /** Validation des choix restants et construction de la fiche du livre de base. */
 public final class ReglesFinalisation {
     private ReglesFinalisation() { }
+    public static final Map<NiveauDeVie,Integer> NOMBRE_OBJETS_UTILES = Map.of(NiveauDeVie.PAUVRE,0,NiveauDeVie.FRUGAL,1,NiveauDeVie.COURANT,2,NiveauDeVie.PROSPERE,3,NiveauDeVie.RICHE,4,NiveauDeVie.TRES_RICHE,4);
     public static final Set<String> ENNEMIS_CHAMPION=Set.of("Hommes mauvais","Orques","Araignées","Trolls","Wargs","Morts-vivants");
 
     public static Set<Competence> favoritesVocation(Vocation vocation) {
@@ -76,7 +77,7 @@ public final class ReglesFinalisation {
         if (p.equipement() != null) {
             require(!p.rangsExperience().isEmpty(), "Dépenser l'expérience avant de choisir l'équipement.");
             require(p.objetsUtiles().stream().allMatch(s -> s != null && !s.isBlank()), "Les objets utiles doivent être renseignés.");
-            int nombre = switch (donnees.niveauDeVie()) { case PAUVRE -> 0; case FRUGAL -> 1; case COURANT -> 2; case PROSPERE -> 3; case RICHE, TRES_RICHE -> 4; };
+            int nombre = NOMBRE_OBJETS_UTILES.get(donnees.niveauDeVie());
             require(p.objetsUtiles().size() == nombre && new HashSet<>(p.objetsUtiles()).size() == nombre, "Choisir les objets utiles distincts prévus par le niveau de vie.");
             var rangs = rangsFinaux(donnees);
             for (var arme : p.equipement().armes()) {
@@ -103,6 +104,15 @@ public final class ReglesFinalisation {
         if (avantage == AvantageCulturel.SENS_HOBBIT) require(Set.of("axe", "hache", "bow", "arc", "club", "gourdin", "cudgel", "matraque", "dagger", "dague", "shortsword", "epeecourte", "shortspear", "lancecourte", "spear", "lance").contains(nom), "L'arme choisie ne convient pas à un Hobbit.");
     }
 
+    public static boolean objetAutoriseParCulture(AvantageCulturel avantage, ArticleEquipement article) {
+        try {
+            if (article.arme() != null) verifierArmeCulturelle(avantage, article.arme());
+            if (article.bouclier() != null && (avantage == AvantageCulturel.REDOUTABLE || avantage == AvantageCulturel.SENS_HOBBIT))
+                require(!Set.of("greatshield", "grandbouclier").contains(normaliser(article.bouclier().nom())), "Grand bouclier interdit par la culture.");
+            return true;
+        } catch (fr.gestionpersonnage.domain.ViolationRegles interdit) { return false; }
+    }
+
     private static String normaliser(String nom) {
         return Normalizer.normalize(nom, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z]", "");
     }
@@ -112,12 +122,7 @@ public final class ReglesFinalisation {
         require(choix.cible() == CibleRecompense.ARME ? choix.arme() != null && choix.arme() >= 0 && choix.arme() < equipement.armes().size() : choix.arme() == null,
                 "L'indice d'arme est obligatoire uniquement pour une récompense d'arme.");
         require(switch (choix.cible()) { case ARME -> true; case ARMURE -> equipement.armure() != null; case CASQUE -> equipement.casque() != null; case BOUCLIER -> equipement.bouclier() != null; }, "La pièce récompensée doit être portée.");
-        require(switch (choix.recompense()) {
-            case FELL, GRIEVOUS, KEEN -> choix.cible() == CibleRecompense.ARME;
-            case CLOSE_FITTING -> choix.cible() == CibleRecompense.ARMURE || choix.cible() == CibleRecompense.CASQUE;
-            case REINFORCED -> choix.cible() == CibleRecompense.BOUCLIER;
-            case CUNNING_MAKE -> choix.cible() != CibleRecompense.ARME;
-        }, "Cette récompense ne s'applique pas à la pièce choisie.");
+        require(choix.recompense().cibles().contains(choix.cible()), "Cette récompense ne s'applique pas à la pièce choisie.");
     }
 
     public static List<String> manques(CreationPersonnageAnneauUnique2 creation) {

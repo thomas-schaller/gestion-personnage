@@ -123,7 +123,7 @@ class TestApiPersonnages {
         creation = send(HttpMethod.PUT, path(creation) + "/attributes", Map.of("version", 3, "dnd", dndAbilities(13, 8)), 200);
         assertThat(creation.at("/dnd/calculated/baseHitPoints").asInt()).isEqualTo(12);
         creation = send(HttpMethod.POST, path(creation) + "/validate-core", Map.of("version", 4), 200);
-        assertThat(creation.get("nextStep").asText()).isEqualTo("DON_HISTORIQUE");
+        assertThat(creation.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
         creation = send(HttpMethod.PUT, path(creation) + "/dnd/class", Map.of("version", 5, "characterClass", "WIZARD"), 200);
         assertThat(creation.at("/dnd/abilities").isObject()).isTrue();
         assertThat(creation.at("/dnd/origin/background").asText()).isEqualTo("SOLDAT");
@@ -376,13 +376,13 @@ class TestApiPersonnages {
         var sheet = create("DND_2024");
         assertThat(sheet.get("nextStep").asText()).isEqualTo("CLASSE");
         sheet = send(HttpMethod.PUT, path(sheet) + "/origin", Map.of("version", version(sheet), "dnd", dndOrigin("DWARF")), 200);
-        assertThat(sheet.get("nextStep").asText()).isEqualTo("DON_HISTORIQUE");
+        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
         sheet = send(HttpMethod.PUT, path(sheet) + "/attributes", Map.of("version", version(sheet), "dnd", dndAbilities(13, 8)), 200);
         assertThat(sheet.at("/dnd/calculated/baseHitPoints").asInt()).isEqualTo(13);
         assertThat(sheet.at("/dnd/calculated/modifiers/CHARISME").asInt()).isEqualTo(-1);
         sheet = send(HttpMethod.POST, path(sheet) + "/validate-core", Map.of("version", version(sheet)), 200);
         assertThat(sheet.get("status").asText()).isEqualTo("CORE_VALIDATED");
-        assertThat(sheet.get("nextStep").asText()).isEqualTo("DON_HISTORIQUE");
+        assertThat(sheet.get("nextStep").asText()).isEqualTo("MAITRISES_HISTORIQUE");
         assertThat(sheet.get("limitations").isEmpty()).isFalse();
         mvc.perform(get("/api/v1" + path(sheet))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.dnd.calculated.baseHitPoints").value(13));

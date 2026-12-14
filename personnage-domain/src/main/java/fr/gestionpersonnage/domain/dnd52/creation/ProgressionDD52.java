@@ -29,12 +29,12 @@ final class ProgressionDD52 {
                     && d.espece().configuration().competencesProposees().containsAll(c.competencesEspece())
                     && Collections.disjoint(c.competencesEspece(), d.competences())
                     && (!d.espece().configuration().donOrigineAuChoix() || don(d, 1));
-            case PASSE_PRESENT -> i.passe() != null && i.present() != null;
+            case PASSE_PRESENT -> true;
             case LANGUES -> d.languesChoisies().size() == 2;
             case GENERER_VALEURS -> !d.scoresInitiaux().isEmpty() || !d.tiragesCaracteristiques().isEmpty();
             case ATTRIBUER_VALEURS -> !d.scoresInitiaux().isEmpty();
             case AJUSTER_VALEURS, MODIFICATEURS -> creation.details().abilities() != null;
-            case APPARENCE_PERSONNALITE, AFFINER_PERSONNALITE -> i.apparence() != null && i.personnalite() != null;
+            case APPARENCE_PERSONNALITE, AFFINER_PERSONNALITE -> true;
             case ALIGNEMENT -> i.alignement() != null && FinalisationDD52.ALIGNEMENTS.contains(i.alignement());
             case COMPETENCES_CLASSE -> d.classe() != null && d.competencesClasse().size() == d.classe().configuration().nombreCompetences();
             case APTITUDES_CLASSE -> d.preparation() != null && d.classe() != null && valide(() -> FinalisationDD52.validerCapacitesClasse(d));
@@ -45,7 +45,7 @@ final class ProgressionDD52 {
                     && valide(() -> { ReglesAchatsDD52.verifier(d); FinalisationDD52.classeArmure(d); });
             case JETS_SAUVEGARDE, BONUS_COMPETENCES, PERCEPTION_PASSIVE, POINTS_VIE, INITIATIVE -> d.valeursCalculees() != null;
             case AGE -> i.age() != null;
-            case GENRE -> i.genre() != null && !i.genre().isBlank();
+            case GENRE -> true;
             case NOM -> !creation.name().isBlank();
             case VERIFICATION_FINALE -> FinalisationDD52.manquants(d).isEmpty();
         };

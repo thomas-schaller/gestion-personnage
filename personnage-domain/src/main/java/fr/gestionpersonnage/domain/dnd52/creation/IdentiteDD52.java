@@ -12,7 +12,6 @@ public record IdentiteDD52(Integer age, String taille, String alignement, String
     }
     public static IdentiteDD52 vide() { return new IdentiteDD52(null, null, null, null, null, null, null, null); }
     public boolean complete() {
-        return age != null && taille != null && alignement != null && genre != null
-                && passe != null && present != null && apparence != null && personnalite != null;
+        return age != null && taille != null && alignement != null;
     }
 }

@@ -33,6 +33,16 @@ public final class ReglesCreation {
                 java.util.Arrays.stream(Competence.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(v->v,Competence::getNom)),TraductionsAnneauUnique.QUALITES,
                 Map.of(NiveauDeVie.PAUVRE,"Pauvre",NiveauDeVie.FRUGAL,"Frugal",NiveauDeVie.COURANT,"Courant",NiveauDeVie.PROSPERE,"Prospère",NiveauDeVie.RICHE,"Riche",NiveauDeVie.TRES_RICHE,"Très riche"),
                 catalogue.toutes().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(CultureCreation::identifiant,c->c.culture().nom())), ReglesFinalisation.ENNEMIS_CHAMPION,
-                java.util.Arrays.stream(AvantageCulturel.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(a->a,AvantageCulturel::libelle)));
+                java.util.Arrays.stream(AvantageCulturel.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(a->a,AvantageCulturel::libelle)),
+                java.util.Arrays.stream(Competence.values()).filter(Competence::isEstCompetenceCombat).toList(),
+                List.of("Corde", "Lanterne", "Pipe", "Couverture", "Ustensiles de cuisine", "Instrument de musique", "Matériel d’écriture", "Outils d’artisan", "Bâton de marche", "Sac de couchage"),
+                ReglesFinalisation.NOMBRE_OBJETS_UTILES,
+                List.of(NiveauDeVie.values()),
+                catalogue.toutes().stream().collect(java.util.stream.Collectors.toUnmodifiableMap(CultureCreation::identifiant,
+                    c -> CatalogueEquipement.ARTICLES.values().stream().filter(a -> ReglesFinalisation.objetAutoriseParCulture(AvantageCulturel.depuis(c.reglesCulturelles().avantageCulturel()), a)).map(ArticleEquipement::identifiant).toList())),
+                java.util.Arrays.stream(Competence.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(c -> c,
+                    c -> java.util.stream.IntStream.rangeClosed(0, c.isEstCompetenceCombat() ? 3 : 4).boxed().collect(java.util.stream.Collectors.toUnmodifiableMap(r -> r, r -> ReglesFinalisation.cout(c, 0, r))))),
+                10, java.util.Arrays.stream(Recompense.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(r -> r, Recompense::cibles)),
+                java.util.Arrays.stream(RangCompetence.values()).collect(java.util.stream.Collectors.toUnmodifiableMap(r -> r, RangCompetence::getValeur)));
     }
 }

@@ -36,6 +36,17 @@ public record PreparationFicheDD52(IdentiteDD52 identite, ChoixCapacitesDD52 cap
         sorts = sorts == null ? SelectionSortsDD52.vide() : sorts;
     }
     public static PreparationFicheDD52 vide() { return new PreparationFicheDD52(null, null, null, null, null, null, false, null); }
+    PreparationFicheDD52 avecDonHistoriqueAutomatique(String identifiant) {
+        if (identifiant == null || !dons.isEmpty()) return this;
+        var don = new SelectionDonDD52(identifiant, null, null, null, null);
+        try {
+            FinalisationDD52.validerDon(don, new java.util.HashSet<>(), true);
+        } catch (fr.gestionpersonnage.domain.ViolationRegles choixNecessaire) {
+            return this;
+        }
+        return new PreparationFicheDD52(identite, capacites, List.of(don), sorts, equipementClasse,
+                armurePortee, bouclierEquipe, outilEquipementClasse, heritage, outilEquipementHistorique, achats);
+    }
     PreparationFicheDD52 apresClasse() {
         var c = capacites;
         return new PreparationFicheDD52(identite,

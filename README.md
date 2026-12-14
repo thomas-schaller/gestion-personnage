@@ -8,6 +8,9 @@ modification des créations en cours, avec calculs automatiques du noyau de cara
 
 - D&D 2024 : niveau 1, catalogue des douze classes et neuf espèces du SRD, seize historiques du SRD et du Manuel du Joueur 2024, tableau
   standard, achat de points ou tirage aux dés et bonus d'historique ; dons, capacités et sorts initiaux, calcul de la fiche et finalisation persistante.
+  Les dés de caractéristiques peuvent être produits par le carnet d’aventure : l’action
+  `set-attributes` reçoit `dnd.tirages` avec les six scores, valide les trois meilleurs
+  dés de chaque jet et sauvegarde l’ensemble sans lancer de dés dans le gestionnaire.
 - Anneau Unique v2, livre de base : six cultures, avantages culturels, choix de
   vocation, expérience initiale, équipement, vertus et récompenses communes ;
   catalogue d’équipement contrôlé côté serveur, montures, langues optionnelles ;

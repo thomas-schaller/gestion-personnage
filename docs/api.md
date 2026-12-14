@@ -762,7 +762,15 @@ Les méthodes et coûts sont publiés dans `dnd.methodesCaracteristiques` et
 `dnd.coutsCaracteristiques`. `scores` et `bonuses` gardent leur format actuel ;
 les bonus doivent toujours correspondre à l'historique.
 
-Pour tirer les dés, envoyer `POST /api/v1/character-creations/{id}/dnd/ability-rolls`
+Dans l’intégration carnet-aventure, le carnet produit les dés. Envoyer directement
+les six groupes de quatre d6 dans `dnd.tirages`, avec `methode: "TIRAGE_AUX_DES"`,
+`scores` et `bonuses`, à l’action `set-attributes` (`PUT /api/v1/character-creations/{id}/attributes`).
+Le gestionnaire valide le format des dés et la répartition de leurs six résultats,
+puis sauvegarde le tout ; aucun appel préalable à un générateur du gestionnaire
+n’est nécessaire.
+
+La route historique de génération reste disponible pour compatibilité :
+`POST /api/v1/character-creations/{id}/dnd/ability-rolls`
 avec `{"version": 3}`. La réponse contient les six groupes dans
 `dnd.donnees.tiragesCaracteristiques`. Ils sont sauvegardés immédiatement.
 Envoyer ces mêmes groupes dans `dnd.tirages` avec les `scores` répartis et la

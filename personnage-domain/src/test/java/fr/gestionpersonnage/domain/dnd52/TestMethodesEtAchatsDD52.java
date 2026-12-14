@@ -20,16 +20,18 @@ class TestMethodesEtAchatsDD52 {
         for (var valeurs : List.of(scores(15,15,15,9,8,8), scores(16,8,8,8,8,8), scores(7,8,8,8,8,8)))
             assertThrows(ViolationRegles.class,() -> new CaracteristiquesDD52(valeurs,Map.of(DEXTERITE,2,INTELLIGENCE,1),MethodeCaracteristiquesDD52.ACHAT_DE_POINTS,null));
     }
-    @Test void repartitLesTroisMeilleursDesEtRefuseUnTirageInventePuisInvalideLorsDuRelancement() {
+    @Test void accepteLesDesDuCarnetEtValideLeurRepartition() {
         var c = noyau("FIGHTER","DWARF","CRIMINEL");
         var tirages = List.of(List.of(1,2,3,4),List.of(6,6,6,1),List.of(1,1,1,1),List.of(4,4,4,4),List.of(5,5,5,5),List.of(2,2,2,2));
         var choix = new CaracteristiquesDD52(scores(9,18,3,12,15,6),Map.of(DEXTERITE,2,INTELLIGENCE,1),MethodeCaracteristiquesDD52.TIRAGE_AUX_DES,tirages);
-        assertThrows(ViolationRegles.class,() -> c.choisirCaracteristiques(choix,NOW));
-        c.tirerCaracteristiques(tirages,NOW); c.choisirCaracteristiques(choix,NOW);
+        c.choisirCaracteristiques(choix,NOW);
+        assertEquals(tirages, c.donnees().tiragesCaracteristiques());
         assertEquals(20,c.donnees().valeursCalculees().scores().get(DEXTERITE));
         var autres = TiragesCaracteristiquesDD52.generer(new Random(27)); c.tirerCaracteristiques(autres,NOW);
         assertNull(c.details().abilities()); assertNull(c.donnees().valeursCalculees());
-        assertThrows(ViolationRegles.class,() -> c.choisirCaracteristiques(choix,NOW));
+        c.choisirCaracteristiques(choix,NOW);
+        assertEquals(tirages, c.donnees().tiragesCaracteristiques());
+        assertThrows(ViolationRegles.class,() -> new CaracteristiquesDD52(scores(9,18,3,12,15,7),Map.of(DEXTERITE,2,INTELLIGENCE,1),MethodeCaracteristiquesDD52.TIRAGE_AUX_DES,tirages));
         assertThrows(ViolationRegles.class,() -> TiragesCaracteristiquesDD52.copier(List.of(List.of(7,2,3,4))));
     }
     private PreparationFicheDD52 panier(CreationPersonnageDD52 c, String lot, String armure, boolean bouclier, AchatEquipementDD52... achats) {

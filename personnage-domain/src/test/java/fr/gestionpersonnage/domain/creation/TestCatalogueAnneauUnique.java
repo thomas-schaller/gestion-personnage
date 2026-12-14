@@ -65,4 +65,17 @@ class TestCatalogueAnneauUnique {
         assertEquals("Sens hobbit",CatalogueCulturesCreation.livreDeBase().pourIdentifiant("HOBBITS").reglesCulturelles().avantageCulturel());
         assertTrue(CatalogueCulturesCreation.livreDeBase().pourIdentifiant("HOBBITS").reglesCulturelles().particularitesProposees().contains("Joyeux"));
     }
+    @Test void leGuideExposeLesRestrictionsEtLesCoutsUtilisesParLesFormulaires() {
+        var options = ReglesCreation.options(CatalogueCulturesCreation.livreDeBase());
+        assertTrue(options.equipmentByCulture().get("HOBBITS").contains("ARC"));
+        assertFalse(options.equipmentByCulture().get("HOBBITS").contains("GRAND_ARC"));
+        assertFalse(options.equipmentByCulture().get("HOBBITS").contains("GRAND_BOUCLIER"));
+        assertEquals(2, options.skillRanks().get(RangCompetence.APPRENTI));
+        var arcs = options.experienceCosts().get(Competence.ARCS);
+        var epees = options.experienceCosts().get(Competence.EPEES);
+        assertEquals(options.experienceBudget(), arcs.get(3) - arcs.get(2) + epees.get(2) - epees.get(1));
+        assertEquals(Set.of(CibleRecompense.ARME), options.rewardTargets().get(Recompense.KEEN));
+        assertTrue(options.livingStandards().indexOf(NiveauDeVie.COURANT) < options.livingStandards().indexOf(NiveauDeVie.PROSPERE));
+    }
+
 }

@@ -87,4 +87,19 @@ class TestParcoursCreation {
         assertNull(autreCulture.details().origin().calling());
         assertNull(autreCulture.calculerValeurs());
     }
+    @Test
+    void leDonImposeParHistoriqueEstAcquisSansEtapeManuelle() {
+        var creation = new FabriqueCreationPersonnageDD52().creer(UUID.randomUUID(), "Aria", INSTANT)
+                .choisirClasse(ClassePersonnageDD52.FIGHTER, INSTANT)
+                .choisirHistorique(HistoriqueDD52.SOLDAT, INSTANT);
+        assertEquals("ATTAQUANT_SAUVAGE", creation.donnees().preparation().dons().getFirst().identifiant());
+        assertEquals(EtapeCreationDD52.MAITRISES_HISTORIQUE, creation.nextStep());
+        creation.choisirHistorique(HistoriqueDD52.CRIMINEL, INSTANT);
+        assertEquals("VIGILANT", creation.donnees().preparation().dons().getFirst().identifiant());
+        assertEquals(EtapeCreationDD52.EQUIPEMENT_HISTORIQUE, creation.nextStep());
+        creation.choisirHistorique(HistoriqueDD52.SAGE, INSTANT);
+        assertTrue(creation.donnees().preparation().dons().isEmpty());
+        assertEquals(EtapeCreationDD52.DON_HISTORIQUE, creation.nextStep());
+    }
+
 }
