@@ -6,3 +6,11 @@ allowBuilds:
   esbuild: false
   lmdb: false
   msgpackr-extract: false
+
+# Versions internes publiées et vérifiées par la CI dice-roller.
+# Ne pas exempter les futures versions ni les packages tiers.
+minimumReleaseAgeExclude:
+  - '@thomas-schaller/dice-contracts@0.1.0'
+  - '@thomas-schaller/dice-application@0.1.0'
+  - '@thomas-schaller/dice-angular@0.1.0'
+  - '@thomas-schaller/dice-adapter-http@0.1.0'

@@ -11,7 +11,7 @@ module.exports = {
       name: 'dice-only-in-app',
       severity: 'error',
       from: { path: '^projects/personnage-(core|ui)/' },
-      to: { path: '^vendor/dice/' },
+      to: { path: '(^|/)node_modules/@thomas-schaller/dice-' },
     },
     ...Object.entries(matrix).map(([name, allowed]) => ({
       name: 'dependencies-' + name,

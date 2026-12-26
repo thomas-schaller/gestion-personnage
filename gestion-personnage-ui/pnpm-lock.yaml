@@ -29,6 +29,15 @@ importers:
       '@angular/router':
         specifier: 22.3.4
         version: 22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(@angular/platform-browser@22.3.4(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)))(rxjs@7.8.2)
+      '@thomas-schaller/dice-adapter-http':
+        specifier: 0.1.0
+        version: 0.1.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@thomas-schaller/dice-angular':
+        specifier: 0.1.0
+        version: 0.1.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))
+      '@thomas-schaller/dice-contracts':
+        specifier: 0.1.0
+        version: 0.1.0
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
@@ -1450,6 +1459,25 @@ packages:
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
+  '@thomas-schaller/dice-adapter-http@0.1.0':
+    resolution: {integrity: sha512-MbvTikhh8jb4vKjhmOr2OXsTwwupRoBhDlLJ+EeA5gxwS76xUGMfPjShiF0e9lN1qfT0VwxYPCpVZruB/ensVA==, tarball: https://npm.pkg.github.com/download/@thomas-schaller/dice-adapter-http/0.1.0/85d2505c6b1add716ddec935cb9909e68f71a63a}
+    peerDependencies:
+      '@angular/common': ^22.3.4
+      '@angular/core': ^22.3.4
+      rxjs: ^7.8.2
+
+  '@thomas-schaller/dice-angular@0.1.0':
+    resolution: {integrity: sha512-9zPkmv2FXZ/eQ7odiic5InZFor6+CXK88EE/Y1B7/NNud/2FmwxvbhhzjJhP07yyGyRoNK2uJ+MTCNxcSCfpxw==, tarball: https://npm.pkg.github.com/download/@thomas-schaller/dice-angular/0.1.0/496108b782548b74d21800c06b13b74601e6774a}
+    peerDependencies:
+      '@angular/common': ^22.3.4
+      '@angular/core': ^22.3.4
+
+  '@thomas-schaller/dice-application@0.1.0':
+    resolution: {integrity: sha512-yiE/mCfqVtdSx2W/Yp27ZvjGlNAStKxT1h957Sk8Xx5MiJmtjLDQogTDOVeld5a/lFaxTU1WBRQfRdxw0dVKiA==, tarball: https://npm.pkg.github.com/download/@thomas-schaller/dice-application/0.1.0/bfa9040bb0b8503b1d851cf129f52b95a6d51af7}
+
+  '@thomas-schaller/dice-contracts@0.1.0':
+    resolution: {integrity: sha512-tHNn0JihDJdk9FH+feSka0Okdg0c7e5XVqXoWsqPVgthMs58bI81LUJlKwXO7Lvtir+BuTNeWBWMGeMbYeEahw==, tarball: https://npm.pkg.github.com/download/@thomas-schaller/dice-contracts/0.1.0/c2a2c8cef08dcfc2e4aa30c0da824ed9543bce21}
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
@@ -4218,6 +4246,29 @@ snapshots:
       - chokidar
 
   '@standard-schema/spec@1.1.0': {}
+
+  '@thomas-schaller/dice-adapter-http@0.1.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/common': 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)
+      '@thomas-schaller/dice-angular': 0.1.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))
+      '@thomas-schaller/dice-contracts': 0.1.0
+      rxjs: 7.8.2
+      tslib: 2.9.1
+
+  '@thomas-schaller/dice-angular@0.1.0(@angular/common@22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))':
+    dependencies:
+      '@angular/common': 22.3.4(@angular/core@22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2))(rxjs@7.8.2)
+      '@angular/core': 22.3.4(@angular/compiler@22.3.4)(rxjs@7.8.2)
+      '@thomas-schaller/dice-application': 0.1.0
+      '@thomas-schaller/dice-contracts': 0.1.0
+      tslib: 2.9.1
+
+  '@thomas-schaller/dice-application@0.1.0':
+    dependencies:
+      '@thomas-schaller/dice-contracts': 0.1.0
+
+  '@thomas-schaller/dice-contracts@0.1.0': {}
 
   '@tybys/wasm-util@0.10.5':
     dependencies:
