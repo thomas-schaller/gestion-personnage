@@ -12,6 +12,10 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "paths": {
+      "@thomas-schaller/dice-contracts": ["./vendor/dice/dice-contracts/src/public-api.ts"],
+      "@thomas-schaller/dice-application": ["./vendor/dice/dice-application/src/public-api.ts"],
+      "@thomas-schaller/dice-angular": ["./vendor/dice/dice-angular/src/public-api.ts"],
+      "@thomas-schaller/dice-adapter-http": ["./vendor/dice/dice-adapter-http/src/public-api.ts"],
       "@thomas-schaller/personnage-core": ["./dist/personnage-core"],
       "@thomas-schaller/personnage-ui": ["./dist/personnage-ui"]
     },
