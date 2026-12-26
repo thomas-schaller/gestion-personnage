@@ -7,6 +7,12 @@ module.exports = {
   forbidden: [
     { name: 'no-cycles', severity: 'error', from: {}, to: { circular: true } },
     { name: 'no-unresolved', severity: 'error', from: {}, to: { couldNotResolve: true } },
+    {
+      name: 'dice-only-in-app',
+      severity: 'error',
+      from: { path: '^projects/personnage-(core|ui)/' },
+      to: { path: '^vendor/dice/' },
+    },
     ...Object.entries(matrix).map(([name, allowed]) => ({
       name: 'dependencies-' + name,
       severity: 'error',
