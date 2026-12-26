@@ -1,6 +1,6 @@
 # ADR-0025 — Composants Angular réutilisables de gestion des personnages
 
-- Statut : Proposé (principe de l'extraction et de la réutilisation validé le 26 décembre 2026 ; socle technique dice-app validé le 26 décembre 2026 ; découpage core/ui et distribution à confirmer)
+- Statut : Accepté (T01 à T20 validées le 26 décembre 2026)
 - Date : 2026-12-26
 - Complète les ADR-0012, ADR-0013, ADR-0015, ADR-0023 et ADR-0024.
 
@@ -34,11 +34,10 @@ dans le domaine Java ; les formulaires suivent les guides, liens, schémas
 contextualisés et versions publiés par l'API. Une application autonome
 pourra aussi consommer ces mêmes composants, sans en dupliquer le code.
 
-### Organisation technique proposée
+### Organisation technique retenue
 
-Un workspace Angular dans gestion-personnage héberge initialement une
-bibliothèque `personnage-ui` (nom proposé), ses tests et, ultérieurement,
-une application autonome de gestion/démonstration. La surface publique
+Un workspace Angular dans gestion-personnage héberge `personnage-core`,
+`personnage-ui` et `personnage-app`, ainsi que leurs tests. La surface publique
 exporte les composants standalone de création guidée, de consultation et
 leurs contrats ; les détails des systèmes de jeu restent internes.
 
@@ -79,14 +78,17 @@ Reprendre les décisions de dice-app, adaptées au gestionnaire :
 
 Le serveur Java reste l'autorité métier. Aucun mode Android ou hors ligne n'est imposé par cette reprise.
 
-### Découpage complémentaire proposé, à confirmer
+### Décisions complémentaires validées le 26 décembre 2026
 
-- personnage-core : contrats TypeScript, ports injectables, services et état applicatif, sans composants graphiques ; adaptateur HTTP direct.
-- personnage-ui : composants réutilisables dépendant de personnage-core.
-- personnage-app : application autonome consommant les bibliothèques.
+- T15 : découpage en personnage-core (contrats, ports, services et état applicatif sans UI), personnage-ui (composants réutilisables dépendant de core) et personnage-app (application autonome consommant les bibliothèques).
+- T16 : ports injectables et adaptateurs HTTP ; adaptateur direct fourni par gestion-personnage et adaptateur de relais fourni par le carnet.
+- T17 : distribution des bibliothèques sous forme de paquets npm versionnés via GitHub Packages.
+- T18 : réutilisation de dice-app via un port de tirage dédié.
+- T19 : fonctionnement hors connexion non requis en V1.
+- T20 : backend Java comme unique source de vérité pour les règles métier.
 
 Les bibliothèques ne dépendent ni de l'application autonome ni du carnet.
-Le nom des paquets, le découpage complémentaire et le mode de publication restent à confirmer. Les versions exactes seront vérifiées à l'initialisation.
+Les noms npm qualifiés, les modalités d'authentification au registre et les versions exactes seront précisés à l'initialisation.
 
 ### Responsabilités
 
@@ -179,8 +181,7 @@ première extraction.
 3. Extraire les composants existants et leurs tests (D&D et Anneau Unique).
    Vérifier création, reprise, validation, finalisation, erreurs et rendu
    complet dans un hôte minimal indépendant. Préserver les comportements.
-4. Distribuer un paquet versionné ; définir le mode de distribution
-   (artefact de release, registre ou paquet local, à valider).
+4. Publier les bibliothèques npm versionnées via GitHub Packages.
 5. Intégrer le paquet dans carnet-aventure avec son adaptateur de relais.
    Le carnet gère uniquement la référence et les données de son contexte.
 6. Traiter les fiches locales anciennes : sauvegarde, inventaire, import
@@ -188,7 +189,7 @@ première extraction.
    données puis retrait. Ne pas supprimer les champs avant preuve de
    migration ; prévoir une stratégie de retour arrière.
 7. Supprimer les anciennes implémentations du carnet après tests de
-   non-régression. Développer ensuite l'application autonome si souhaité.
+   non-régression. Compléter ensuite les fonctionnalités de l'application autonome.
 
 Aucune modification de code fonctionnel n'est livrée par cet ADR.
 
