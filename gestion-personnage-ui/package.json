@@ -1,0 +1,52 @@
+{
+  "name": "personnage",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "pnpm build:libs && ng serve personnage-app",
+    "build": "pnpm build:libs && ng build personnage-app",
+    "watch": "ng build --watch --configuration development",
+    "test": "pnpm build:libs && ng test --watch=false",
+    "build:libs": "ng build personnage-core && ng build personnage-ui",
+    "lint": "eslint projects && stylelint \"projects/**/*.scss\" --allow-empty-input",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "architecture": "depcruise --config .dependency-cruiser.cjs projects",
+    "check": "pnpm build && pnpm lint && pnpm format:check && pnpm architecture && pnpm test"
+  },
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1",
+    "@angular/cdk": "22.3.5"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "jsdom": "31.3.0",
+    "prettier": "3.8.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "eslint": "10.17.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.76.0",
+    "angular-eslint": "22.8.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.14.0",
+    "stylelint": "18.2.0",
+    "stylelint-config-standard-scss": "18.0.0",
+    "postcss": "8.5.35",
+    "dependency-cruiser": "18.9.1"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  }
+}

@@ -1,0 +1,29 @@
+<main>
+  <h1>Gestion des personnages</h1>
+  @if (!ouvert()) {
+    <form (submit)="$event.preventDefault(); ouvert.set(true)">
+      <label>Nom <input [value]="nom()" (input)="nom.set($event.target.value)" /></label>
+      <label
+        >Système
+        <select #systemeSelect [value]="systeme()" (change)="systeme.set(systemeSelect.value)">
+          <option value="DND_2024">D&D 2024</option>
+          <option value="THE_ONE_RING_2E">L'Anneau Unique V2</option>
+        </select></label
+      >
+      <label
+        >Identifiant de création (facultatif)
+        <input [value]="reference()" (input)="reference.set($event.target.value)"
+      /></label>
+      <button type="submit" [disabled]="!nom().trim() && !reference().trim()">Ouvrir</button>
+    </form>
+  } @else {
+    <app-fiche-externe
+      [nom]="nom()"
+      [systeme]="systeme()"
+      [referenceId]="reference() || null"
+      (saved)="ouvert.set(false)"
+      (cancelled)="ouvert.set(false)"
+      (referenceChange)="reference.set($event.id)"
+    />
+  }
+</main>

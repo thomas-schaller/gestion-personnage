@@ -1,0 +1,14 @@
+@use 'common';
+
+.retour-erreur {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--personnage-error, #a52323);
+  border-radius: 0.6rem;
+  color: var(--personnage-error-text, #781c1c);
+  background: var(--personnage-error-bg, #fff1f1);
+}
+
+.retour-erreur:focus {
+  outline: 2px solid var(--personnage-error, #a52323);
+  outline-offset: 3px;
+}

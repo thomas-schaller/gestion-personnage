@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@thomas-schaller/personnage-core": ["./projects/personnage-core/src/public-api.ts"],
+      "@thomas-schaller/personnage-ui": ["./projects/personnage-ui/src/public-api.ts"]
+    }
+  },
+  "include": ["projects/**/*.ts"]
+}
