@@ -5,6 +5,17 @@ Workspace Angular de l'ADR-0025 : `personnage-core` (contrats et ports), `person
 ## Démarrage
 
 Node 24.24.0, pnpm 11.25.0, Angular 22.3.4 (version alignée sur carnet-aventure).
+Configurer `NODE_AUTH_TOKEN` avec un jeton de lecture GitHub Packages (PAT classique
+avec `read:packages` et les droits sur ces packages) dans l’environnement, sans
+le versionner. Ajouter la ligne suivante dans le fichier utilisateur `~/.npmrc`
+(pnpm n’expanse pas les jetons d’un fichier de projet) :
+
+```ini
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
+
+En CI, le dépôt doit être autorisé à lire les packages dice dans
+leurs paramètres Actions, ou le secret `PACKAGES_READ_TOKEN` doit être fourni.
 Depuis ce répertoire :
 
 ```sh
@@ -26,7 +37,7 @@ proxy de même origine ou configurer les adaptateurs avec une autre origine.
 - Les règles serveur et la version des actions publiées restent l'autorité ; la validation UI ne fait que guider la saisie.
 - Aucun import vers carnet-aventure. Les styles SCSS locaux ne requièrent pas Tailwind ni Material. Le thème peut être adapté via `--personnage-text`, `--personnage-surface`, `--personnage-subtle`, `--personnage-border`, `--personnage-muted`, `--personnage-primary`, `--personnage-selected`, `--personnage-selected-text`, `--personnage-error`, `--personnage-error-bg` et `--personnage-error-text`.
 - Les composants et leurs tests sont extraits de carnet-aventure (commit ded0559762d9c3fa3c774055e7b2a45f18f62b1f) ; Angular Forms typés pour les champs dynamiques. Les libellés historiques sont français ; traduction anglaise des composants et des catalogues serveur à compléter (T14).
-- L’adaptateur HTTP de dice-app est réutilisé uniquement dans personnage-app. Il demande six groupes de 4d6, vérifie le contrat de réponse et transmet les valeurs brutes à personnage-ui. Le snapshot temporaire de dice-app est documenté dans `vendor/dice/README.md`. Aucune dépendance dice n’est imposée aux packages publiés.
+- L’adaptateur HTTP de dice-app est réutilisé uniquement dans personnage-app. Il demande six groupes de 4d6, vérifie le contrat de réponse et transmet les valeurs brutes à personnage-ui. Les dépendances npm dice sont fixées à 0.1.0 et téléchargées depuis GitHub Packages. Aucune dépendance dice n’est imposée aux packages publiés.
 - L’intégration des packages publiés dans carnet-aventure reste une étape distincte.
 
 ## Dépendances autorisées
