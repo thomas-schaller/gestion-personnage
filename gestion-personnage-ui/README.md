@@ -16,6 +16,9 @@ le versionner. Ajouter la ligne suivante dans le fichier utilisateur `~/.npmrc`
 
 En CI, le dépôt doit être autorisé à lire les packages dice dans
 leurs paramètres Actions, ou le secret `PACKAGES_READ_TOKEN` doit être fourni.
+La configuration pnpm exempte uniquement les quatre versions internes 0.1.0
+(de l’âge minimal des releases), dont la publication et les empreintes ont été
+vérifiées par la CI dice-roller. Les autres dépendances gardent la politique normale.
 Depuis ce répertoire :
 
 ```sh
