@@ -1,0 +1,47 @@
+/* To learn more about Typescript configuration file: https://www.typescriptlang.org/docs/handbook/tsconfig-json.html. */
+/* To learn more about Angular compiler options: https://angular.dev/reference/configs/angular-compiler-options. */
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "paths": {
+      "@thomas-schaller/personnage-core": ["./dist/personnage-core"],
+      "@thomas-schaller/personnage-ui": ["./dist/personnage-ui"]
+    },
+    "target": "ES2022",
+    "module": "preserve"
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true
+  },
+  "files": [],
+  "references": [
+    {
+      "path": "./projects/personnage-core/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/personnage-core/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/personnage-ui/tsconfig.lib.json"
+    },
+    {
+      "path": "./projects/personnage-ui/tsconfig.spec.json"
+    },
+    {
+      "path": "./projects/personnage-app/tsconfig.app.json"
+    },
+    {
+      "path": "./projects/personnage-app/tsconfig.spec.json"
+    }
+  ]
+}
