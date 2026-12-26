@@ -1,6 +1,6 @@
 # ADR-0025 — Composants Angular réutilisables de gestion des personnages
 
-- Statut : Proposé (principe de l'extraction et de la réutilisation validé le 26 décembre 2026 ; modalités techniques ci-dessous à valider)
+- Statut : Proposé (principe de l'extraction et de la réutilisation validé le 26 décembre 2026 ; socle technique dice-app validé le 26 décembre 2026 ; découpage core/ui et distribution à confirmer)
 - Date : 2026-12-26
 - Complète les ADR-0012, ADR-0013, ADR-0015, ADR-0023 et ADR-0024.
 
@@ -58,9 +58,35 @@ dice-app ou au mécanisme existant, sans référence au carnet dans la biblioth�
 Les dépendances Angular sont des peerDependencies compatibles ; le paquet
 embarque ses styles (SCSS/CSS isolés, variables CSS documentées) et ne
 suppose pas la configuration Tailwind ou le thème Material de l'hôte.
-On conserve initialement les outils et versions compatibles avec le carnet ;
-les choix définitifs de gestion de paquets, nom de paquet et publication
-seront validés avant implémentation.
+### Socle technique validé le 26 décembre 2026
+
+Reprendre les décisions de dice-app, adaptées au gestionnaire :
+
+- T01 : Angular dernière stable compatible avec les consommateurs.
+- T02 : pnpm.
+- T03 : workspace Angular multi-projets.
+- T04 : composants standalone.
+- T05 : Angular CDK et HTML natif, sans imposer Material.
+- T06 : séparation des responsabilités, ports et adaptateurs.
+- T07 : Signals et RxJS.
+- T08 : zoneless ; bibliothèques compatibles avec les hôtes Zone.js.
+- T09 : aucune bibliothèque externe de gestion d'état.
+- T10 : Signal Forms si stable, sinon Typed Reactive Forms.
+- T11 : SCSS interne et variables CSS natives publiques.
+- T12 : ESLint, Prettier, Stylelint, Dependency Cruiser, configurations IDE versionnées, corrections à l'enregistrement et contrôles CI.
+- T13 : CSR pour l'application ; compatibilité SSR des bibliothèques lorsque pertinente.
+- T14 : français et anglais ; les libellés métier publiés par le serveur nécessitent également une stratégie de traduction.
+
+Le serveur Java reste l'autorité métier. Aucun mode Android ou hors ligne n'est imposé par cette reprise.
+
+### Découpage complémentaire proposé, à confirmer
+
+- personnage-core : contrats TypeScript, ports injectables, services et état applicatif, sans composants graphiques ; adaptateur HTTP direct.
+- personnage-ui : composants réutilisables dépendant de personnage-core.
+- personnage-app : application autonome consommant les bibliothèques.
+
+Les bibliothèques ne dépendent ni de l'application autonome ni du carnet.
+Le nom des paquets, le découpage complémentaire et le mode de publication restent à confirmer. Les versions exactes seront vérifiées à l'initialisation.
 
 ### Responsabilités
 
