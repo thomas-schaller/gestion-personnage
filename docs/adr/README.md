@@ -37,6 +37,8 @@ précise ce qui existe effectivement dans le projet.
 
 - [0023 — Parcours des origines publié et écritures atomiques](0023-parcours-origines-publie-et-atomique.md) — Accepté.
 
+- [0025 — Composants Angular réutilisables de gestion des personnages](0025-composants-angular-reutilisables.md) — Proposé.
+
 ## Rédiger un ADR
 
 1. Copier le [modèle](template.md) dans un fichier `NNNN-titre-court.md`, avec le
