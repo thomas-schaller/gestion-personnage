@@ -176,22 +176,20 @@ import { Schema, libelleChamp } from './gestion-personnage-api';
             [disabled]="disabled()"
             (valueChange)="changerElement(i, $event)"
           />
+          @if (i >= (schema()['x-fixed-items'] ?? 0)) {
+            <button type="button" (click)="retirer(i)" [disabled]="disabled()">Retirer</button>
+          }
+        }
+        @if (!schema()['x-add-label'] || liste().length < (schema().maxItems ?? Infinity)) {
           <button
+            class="ajouter"
             type="button"
-            (click)="retirer(i)"
-            [disabled]="disabled() || i < (schema()['x-fixed-items'] ?? 0)"
+            (click)="ajouter()"
+            [disabled]="disabled() || liste().length >= (schema().maxItems ?? Infinity)"
           >
-            Retirer
+            {{ schema()['x-add-label'] ?? 'Ajouter ' + label() }}
           </button>
         }
-        <button
-          class="ajouter"
-          type="button"
-          (click)="ajouter()"
-          [disabled]="disabled() || liste().length >= (schema().maxItems ?? Infinity)"
-        >
-          Ajouter {{ label() }}
-        </button>
       </fieldset>
     } @else if (schema()['x-choice-cards']) {
       <fieldset
@@ -472,9 +470,11 @@ export class ChampFiche {
     this.valueChange.emit(this.liste().map((v, i) => (i === index ? valeur : v)));
   }
   ajouter() {
+    if (this.disabled() || this.liste().length >= (this.schema().maxItems ?? Infinity)) return;
     this.valueChange.emit([...this.liste(), this.initial(this.schema().items ?? {})]);
   }
   retirer(index: number) {
+    if (this.disabled() || index < (this.schema()['x-fixed-items'] ?? 0)) return;
     this.valueChange.emit(this.liste().filter((_, i) => i !== index));
   }
   private initial(schema: Schema): unknown {

@@ -39,14 +39,17 @@ export function erreursChoix(
     const min = schema.minItems ?? 0,
       max = schema.maxItems ?? Infinity;
     const erreurs: ErreurChoix[] = [];
+    const fixes = schema['x-fixed-items'] ?? 0;
     if (valeurs.length < min || valeurs.length > max)
       erreurs.push(
         ...erreur(
-          min === max
-            ? `choisissez exactement ${min} choix (${valeurs.length} actuellement).`
-            : valeurs.length < min
-              ? `ajoutez au moins ${min} choix (${valeurs.length} actuellement).`
-              : `gardez au maximum ${max} choix.`,
+          fixes > 0 && min === max && valeurs.length >= fixes
+            ? `choisissez exactement ${min - fixes} don(s) supplémentaire(s) (${valeurs.length - fixes} actuellement).`
+            : min === max
+              ? `choisissez exactement ${min} choix (${valeurs.length} actuellement).`
+              : valeurs.length < min
+                ? `ajoutez au moins ${min} choix (${valeurs.length} actuellement).`
+                : `gardez au maximum ${max} choix.`,
         ),
       );
     if (

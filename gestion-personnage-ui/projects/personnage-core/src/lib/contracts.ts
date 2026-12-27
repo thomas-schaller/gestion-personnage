@@ -11,6 +11,7 @@ export interface Schema {
   items?: Schema;
   prefixItems?: Schema[];
   'x-fixed-items'?: number;
+  'x-add-label'?: string;
   'x-roll-values'?: number[];
   additionalProperties?: Schema | boolean;
   propertyNames?: Schema;
