@@ -1,0 +1,60 @@
+name: Personnage Docker
+on:
+  push:
+    paths:
+      - 'compose.yaml'
+      - 'Dockerfile*'
+      - '.dockerignore'
+      - '.env.example'
+      - 'deployment/nginx/**'
+      - 'gestion-personnage-ui/**'
+      - 'personnage-*/**'
+      - 'pom.xml'
+      - 'scripts/smoke_docker.py'
+      - '.github/workflows/personnage-docker.yml'
+  pull_request:
+    paths:
+      - 'compose.yaml'
+      - 'Dockerfile*'
+      - '.dockerignore'
+      - '.env.example'
+      - 'deployment/nginx/**'
+      - 'gestion-personnage-ui/**'
+      - 'personnage-*/**'
+      - 'pom.xml'
+      - 'scripts/smoke_docker.py'
+      - '.github/workflows/personnage-docker.yml'
+permissions:
+  contents: read
+  packages: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DB_PASSWORD: ci-only-test-password
+      DICE_ROLLER_CONTEXT: .ci/dice-roller
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: thomas-schaller/dice-roller
+          ref: 3e33cba328067857fcc7070f571167689492dbde
+          path: .ci/dice-roller
+          persist-credentials: false
+      - name: Validate Compose
+        run: docker compose config --quiet
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Build and start services
+        run: docker compose up --build --wait --wait-timeout 240
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Check frontend and both APIs
+        run: python3 scripts/smoke_docker.py http://localhost:8088
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=100
+      - name: Stop ephemeral services
+        if: always()
+        run: docker compose down -v

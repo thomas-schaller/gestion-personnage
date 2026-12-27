@@ -100,28 +100,48 @@ mvn -pl personnage-bootstrap spring-boot:run
 Le plugin conserve la racine du projet comme répertoire de travail : la base H2
 reste dans `data/`, comme avec la commande `java -jar` lancée depuis la racine.
 
-## Application et PostgreSQL dans Docker
+## Application complète dans Docker
 
-Prérequis : Docker et Docker Compose. Java et Maven ne sont pas nécessaires sur l'hôte.
+Prérequis : Docker Compose avec BuildKit, un jeton GitHub Packages autorisé à lire
+les bibliothèques dice (`read:packages`) et le dépôt
+[dice-roller](https://github.com/thomas-schaller/dice-roller) à côté du projet
+(ou indiquer son emplacement avec `DICE_ROLLER_CONTEXT` dans `.env`).
 
 ```bash
-cp .env.example .env
-# Remplacer DB_PASSWORD dans .env avant le lancement.
+test -f .env || cp .env.example .env
+# Renseigner DB_PASSWORD dans .env avant le lancement.
+# Configurer NODE_AUTH_TOKEN dans l’environnement, sans le versionner.
 docker compose up --build -d
-docker compose logs -f app
+docker compose ps
 ```
 
-Le profil `docker` active la configuration PostgreSQL. Compose démarre PostgreSQL
-et attend qu'il soit disponible avant de lancer l'application. L'API est accessible
-sur `http://localhost:8080`, uniquement depuis l'hôte. PostgreSQL n'expose aucun port
-sur l'hôte. Les données sont conservées dans le volume `postgres-data`.
+Ouvrir **http://localhost:8088** (port `WEB_PORT`, modifiable dans `.env`).
+Nginx sert personnage-app et relaie `/api/v1/rolls` vers dice-roller, les autres
+routes `/api/**` vers le backend personnage. Le frontend ne nécessite pas Node
+ou pnpm sur l'hôte. Le jeton est utilisé uniquement pour l'installation pnpm
+dans le build Docker via un secret BuildKit, jamais dans l’image finale.
+
+Le profil `docker` active PostgreSQL. L'API reste accessible directement sur
+http://localhost:8080/api/v1 (port `APP_PORT`), et sa santé sur
+http://localhost:8080/actuator/health. La racine de l'API n'est pas une page web.
+PostgreSQL et dice-roller ne publient aucun port sur l'hôte. Les données restent
+dans le volume `postgres-data`. Pour démarrer seulement l’API et sa base :
 
 ```bash
+docker compose up --build -d app
+```
+
+Si carnet-aventure utilise déjà le port 8088, définir par exemple `WEB_PORT=8089`.
+Pour contrôler le routage complet :
+
+```bash
+python3 scripts/smoke_docker.py http://localhost:8088
+docker compose logs -f web app dice-roller
 docker compose down
 ```
 
-Cette commande conserve les données. `docker compose down -v` supprime également
-le volume et toutes ses données.
+Cette dernière commande conserve les données. `docker compose down -v` supprime
+également le volume et toutes ses données.
 
 ## Production avec PostgreSQL
 
