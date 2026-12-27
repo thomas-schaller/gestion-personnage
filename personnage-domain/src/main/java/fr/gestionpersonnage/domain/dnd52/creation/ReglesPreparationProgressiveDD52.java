@@ -35,6 +35,7 @@ public final class ReglesPreparationProgressiveDD52 {
             var config = d.espece().configuration();
             require(c.competencesEspece().size() <= config.nombreCompetencesAuChoix()
                     && config.competencesProposees().containsAll(c.competencesEspece()), "Compétences d'espèce invalides.");
+            require(Collections.disjoint(c.competencesEspece(), d.competences()), "Choisir des compétences d’espèce qui ne sont pas déjà maîtrisées.");
             if (p.heritage() != null) {
                 var h = config.heritages().get(p.heritage().heritage()); require(h != null, "Héritage inconnu pour cette espèce.");
                 var car = p.heritage().caracteristiqueMagie();
@@ -81,3 +82,4 @@ public final class ReglesPreparationProgressiveDD52 {
         require(ids.size() <= choix.nombre() && autorises.containsAll(ids), "Outils non proposés par la configuration.");
     }
 }
+

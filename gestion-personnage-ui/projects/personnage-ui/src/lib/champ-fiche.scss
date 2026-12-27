@@ -40,3 +40,8 @@ input[type='checkbox'] {
   background: var(--personnage-selected, #e4ecfc);
   border-color: var(--personnage-primary, #385c91);
 }
+
+.ajouter {
+  display: block;
+  margin-top: 0.5rem;
+}

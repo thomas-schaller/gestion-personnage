@@ -41,6 +41,17 @@ class TestProgressionDD52 {
         assertEquals(EtapeCreationDD52.HERITAGE_ESPECE, c.nextStep());
     }
 
+    @Test void refuseUneCompetenceDEspeceDejaMaitrisee() {
+        var c = noyau("ROGUE", "HUMAN", "CRIMINEL");
+        var choix = c.donnees().competencesClasse().iterator().next();
+        var capacites = new ChoixCapacitesDD52(null, null, null, null, null, null, null, Set.of(choix), null);
+        var preparation = new PreparationFicheDD52(null, capacites, null, null, null, null, false, null);
+        var avant = c.details();
+        var erreur = assertThrows(ViolationRegles.class, () -> c.sauvegarderPreparation(preparation, NOW));
+        assertTrue(erreur.getMessage().contains("déjà maîtrisées"));
+        assertSame(avant, c.details());
+    }
+
     @Test void unBrouillonNePeutPasEtreFinaliseEtLesChoixInvalidesNeModifientPasLaCreation() {
         var c = new FabriqueCreationPersonnageDD52().creer(UUID.randomUUID(), "Brouillon", NOW);
         assertThrows(ViolationRegles.class, () -> c.sauvegarderPreparation(PreparationFicheDD52.vide(), NOW));

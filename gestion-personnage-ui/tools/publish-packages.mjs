@@ -64,6 +64,11 @@ try {
       const integrity = JSON.parse(npm(args));
       if (integrity !== artifact.integrity) throw new Error('Integrity mismatch: ' + artifact.spec);
       console.log('Verified on GitHub Packages: ' + artifact.spec);
+      console.log(
+        artifact.spec +
+          ' dist: ' +
+          npm(['view', artifact.spec, 'dist', '--json', '--registry', registry]),
+      );
     }
   }
 } finally {

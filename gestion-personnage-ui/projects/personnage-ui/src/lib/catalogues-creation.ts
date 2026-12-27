@@ -57,6 +57,7 @@ export function appliquerCatalogues(
     choix(s.items, valeurs);
     if (nombre !== undefined) {
       s['x-choice-list'] = true;
+      s.uniqueItems = true;
       s.minItems = s.maxItems = nombre;
     }
   }
@@ -261,12 +262,16 @@ export function appliquerCatalogues(
             liste(fin['armes']).filter(armeMaitrisee),
             Number(profil['nombreBottes'] ?? 0),
           );
-        if (nom === 'expertises')
+        if (nom === 'expertises') {
+          s.title = 'Expertises';
+          s.description =
+            'L’expertise améliore une maîtrise existante ; elle ne confère pas une seconde maîtrise.';
           collection(
             s,
             [...competencesAcquises, ...maitrisesDons.filter((v) => competencesCatalogue.has(v))],
             Number(profil['nombreExpertises'] ?? 0),
           );
+        }
         if (nom === 'outilsClasse')
           collection(
             s,
