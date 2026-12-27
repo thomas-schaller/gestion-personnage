@@ -102,12 +102,6 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-summary {
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0.5rem;
-}
-
 @container (width >= 39rem) {
   .caracteristiques {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -136,7 +130,12 @@ summary {
 }
 
 .competence-maitrisee dt,
-.competence-expertise dt {
+.competence-expertise dt,
+.sauvegarde.competence-maitrisee {
   color: var(--personnage-text, inherit);
   font-weight: 700;
+}
+
+.item-rubrique + .item-rubrique {
+  margin-top: 0.25rem;
 }

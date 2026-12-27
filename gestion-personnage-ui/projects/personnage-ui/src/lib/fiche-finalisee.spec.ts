@@ -24,7 +24,7 @@ describe('Fiche finalisée compacte', () => {
     expect(dex.textContent).toContain('Acrobaties');
     expect(dex.textContent).toContain('+5');
     expect(dex.textContent).toContain('Mod. +3');
-    expect(page.querySelector('details')?.open).toBe(false);
+    expect(page.querySelector('details')).toBeNull();
   });
 
   it('distingue les trois états de maîtrise selon les données de la fiche, et non le bonus', async () => {
@@ -54,6 +54,35 @@ describe('Fiche finalisée compacte', () => {
       '★',
     );
     expect(ligne('Discrétion').classList.contains('competence-expertise')).toBe(true);
+  });
+
+  it('met en évidence les sauvegardes et liste uniquement les maîtrises hors compétences', async () => {
+    const f = TestBed.createComponent(FicheFinalisee);
+    f.componentRef.setInput('systeme', 'DND_2024');
+    f.componentRef.setInput('value', {
+      classe: { configuration: { sauvegardesMaitrisees: ['DEXTERITE'] } },
+      caracteristiques: { DEXTERITE: 16 },
+      jetsSauvegarde: { DEXTERITE: 5 },
+      maitrises: ['ACROBATIES', 'OUTILS_DE_VOLEUR', 'ARMES_COURANTES', 'ARMURES_LEGERES'],
+      formationsArmures: ['ARMURES_LEGERES'],
+      aptitudesClasse: ['EXPERTISE', 'ARGOT'],
+      equipement: ['DAGUE', 'CORDE'],
+      langues: ['COMMUN', 'ELFIQUE'],
+    });
+    await f.whenStable();
+    const page = f.nativeElement as HTMLElement;
+    expect(page.querySelector('.sauvegarde.competence-maitrisee')?.textContent).toContain('●');
+    expect(page.querySelectorAll('.sauvegarde.competence-maitrisee')).toHaveLength(1);
+    const rubrique = (titre: string) =>
+      [...page.querySelectorAll('.rubrique')].find(
+        (e) => e.querySelector('h4')?.textContent === titre,
+      )!;
+    expect(rubrique('Maîtrises').querySelectorAll('p')).toHaveLength(2);
+    expect(rubrique('Maîtrises').textContent).not.toContain('Acrobaties');
+    expect(rubrique('Capacités de classe').querySelectorAll('p')).toHaveLength(2);
+    expect(rubrique('Langues').querySelectorAll('p')).toHaveLength(2);
+    expect(rubrique('Inventaire').querySelectorAll('p')).toHaveLength(2);
+    expect(page.querySelector('details')).toBeNull();
   });
 
   it('présente les rangs, seuils et ressources de l’Anneau Unique', async () => {
