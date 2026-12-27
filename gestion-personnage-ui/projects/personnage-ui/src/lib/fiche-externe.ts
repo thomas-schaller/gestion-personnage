@@ -67,7 +67,13 @@ import {
   imports: [ChampFiche, FicheFinalisee, EtapierCreation],
   styleUrl: './fiche-externe.scss',
   template: `<section class="flex flex-col gap-4" aria-label="Fiche de personnage">
-    <h3 class="text-xl">Fiche de {{ creation()?.name || nom() }}</h3>
+    <h3 class="text-xl">
+      {{
+        creation()?.name || nom()
+          ? 'Fiche de ' + (creation()?.name || nom())
+          : 'Créer un personnage'
+      }}
+    </h3>
     @if (erreur() && !action()) {
       <div #erreurChargement class="retour-erreur" role="alert" tabindex="-1">
         <p>{{ erreur() }}</p>
@@ -92,7 +98,9 @@ import {
           proposée par le gestionnaire.
         </p>
         @if (fiche(); as fiche) {
-          <app-fiche-finalisee [value]="fiche" [systeme]="creation.system" [labels]="libelles()" />
+          <app-fiche-finalisee [value]="fiche" [systeme]="creation.system" [labels]="libelles()">
+            <div inventaire-complement><ng-content select="[inventaire-complement]" /></div>
+          </app-fiche-finalisee>
         }
       } @else {
         @if (guide(); as guide) {
@@ -294,14 +302,27 @@ import {
         }
       }
     } @else if (guide()) {
-      <p>
-        Nom du personnage : <strong>{{ nom() }}</strong>
-      </p>
+      @if (nom().trim()) {
+        <p>
+          Nom du personnage : <strong>{{ nom() }}</strong>
+        </p>
+      } @else {
+        <label>
+          Nom du personnage
+          <input
+            class="block w-full rounded border border-theme p-2"
+            [value]="nomSaisi()"
+            (input)="nomSaisi.set($any($event.target).value)"
+            [disabled]="busy()"
+            maxlength="120"
+          />
+        </label>
+      }
       <button
         type="button"
         class="rounded border border-theme p-2"
         (click)="creer()"
-        [disabled]="busy() || !nom().trim()"
+        [disabled]="busy() || !nomCreation() || nomCreation().length > 120"
       >
         Commencer la création
       </button>
@@ -348,6 +369,8 @@ import {
 })
 export class FicheExterne {
   nom = input.required<string>();
+  nomSaisi = signal('');
+  nomCreation = computed(() => this.nom().trim() || this.nomSaisi().trim());
   systeme = input.required<string>();
   referenceId = input<string | null>(null);
   referenceChange = output<ReferenceCreation>();
@@ -801,10 +824,16 @@ export class FicheExterne {
   async creer() {
     await this.operation(async () => {
       const action = this.guide()?.actions['create'];
-      if (!action || action.available === false || !this.nom().trim()) return;
+      if (
+        !action ||
+        action.available === false ||
+        !this.nomCreation() ||
+        this.nomCreation().length > 120
+      )
+        return;
       const creation = await this.appeler<Creation>(action, {
         ...action.defaults,
-        name: this.nom().trim(),
+        name: this.nomCreation(),
       });
       this.creation.set(creation);
       this.modifiee = true;

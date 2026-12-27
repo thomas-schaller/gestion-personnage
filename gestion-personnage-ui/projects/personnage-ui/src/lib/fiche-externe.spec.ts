@@ -1363,6 +1363,34 @@ describe('Fiche externe via les ports injectables', () => {
     expect(fixture.componentInstance.saisie()['vocation']).toEqual({ favorites: [], ennemi: null });
   });
 
+  it('demande le nom dans la fiche si le carnet ne l’a pas encore fourni', async () => {
+    const fixture = TestBed.createComponent(FicheExterne);
+    fixture.componentRef.setInput('systeme', 'DND_2024');
+    fixture.componentRef.setInput('nom', '');
+    fixture.detectChanges();
+    http
+      .expectOne(base + '/gestion-personnage/appeler')
+      .flush({ links: { systems: { href: '/api/v1/systems', method: 'GET' } } });
+    await Promise.resolve();
+    await Promise.resolve();
+    http
+      .expectOne(base + '/gestion-personnage/appeler')
+      .flush([{ ...guide, actions: { create: { ...action, id: 'create' } }, links: {} }]);
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(fixture.componentInstance.busy()).toBe(false));
+    fixture.detectChanges();
+    const champ = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(champ).not.toBeNull();
+    champ.value = '  Norbert  ';
+    champ.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.nomCreation()).toBe('Norbert');
+    const operation = fixture.componentInstance.creer();
+    const mutation = http.expectOne(base + '/gestion-personnage/appeler');
+    expect(mutation.request.body.body.name).toBe('Norbert');
+    mutation.flush({ detail: 'Conflit' }, { status: 409, statusText: 'Conflict' });
+    await operation;
+  });
+
   it('reprend le nom du carnet à la création sans demander de saisie', async () => {
     const fixture = TestBed.createComponent(FicheExterne);
     fixture.componentRef.setInput('systeme', 'DND_2024');

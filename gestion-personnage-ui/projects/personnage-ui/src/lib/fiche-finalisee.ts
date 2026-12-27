@@ -61,7 +61,20 @@ const ANNEAU = [
                 <strong>{{ texte(scores()[groupe[0]]) }}</strong>
                 @if (dnd()) {
                   <span>Mod. {{ modificateur(scores()[groupe[0]]) }}</span>
-                  <span>JS {{ signe(sauvegardes()[groupe[0]]) }}</span>
+                  <span
+                    class="sauvegarde"
+                    [class.competence-maitrisee]="sauvegardesMaitrisees().has(groupe[0])"
+                  >
+                    <span
+                      class="marque-maitrise"
+                      role="img"
+                      [attr.aria-label]="
+                        sauvegardesMaitrisees().has(groupe[0]) ? 'Maîtrisée' : 'Non maîtrisée'
+                      "
+                      >{{ sauvegardesMaitrisees().has(groupe[0]) ? '●' : '○' }}</span
+                    >
+                    JS {{ signe(sauvegardes()[groupe[0]]) }}
+                  </span>
                 } @else {
                   <span>SR {{ texte(seuils()[groupe[0]]) }}</span>
                 }
@@ -141,7 +154,15 @@ const ANNEAU = [
           @for (rubrique of rubriques(); track rubrique[0]) {
             <section class="rubrique">
               <h4>{{ rubrique[0] }}</h4>
-              <p>{{ texte(rubrique[1]) }}</p>
+              @if (items(rubrique[1]); as elements) {
+                @for (element of elements; track $index) {
+                  <p class="item-rubrique">{{ texte(element) }}</p>
+                } @empty {
+                  <p>—</p>
+                }
+              } @else {
+                <p>{{ texte(rubrique[1]) }}</p>
+              }
             </section>
           }
           @if (!dnd() && f()['combat']) {
@@ -158,10 +179,13 @@ const ANNEAU = [
             </section>
           }
         </div>
-        <details>
-          <summary>Détails complets de la fiche</summary>
-          <app-valeur-fiche [value]="value()" [labels]="labels()" />
-        </details>
+        <section class="rubrique inventaire">
+          <h4>Inventaire</h4>
+          @for (element of equipement(); track $index) {
+            <p class="item-rubrique">{{ texte(element) }}</p>
+          }
+          <ng-content select="[inventaire-complement]" />
+        </section>
       </article>
     } @else {
       <app-valeur-fiche [value]="value()" [labels]="labels()" />
@@ -178,6 +202,35 @@ export class FicheFinalisee {
   mecanique = computed(() => objet(this.f()['mecanique']));
   scores = computed(() => objet(this.f()[this.dnd() ? 'caracteristiques' : 'attributs']));
   sauvegardes = computed(() => objet(this.f()['jetsSauvegarde']));
+  sauvegardesMaitrisees = computed(() => {
+    const configuration = objet(objet(this.f()['classe'])['configuration']);
+    if (Array.isArray(configuration['sauvegardesMaitrisees'])) {
+      return new Set(liste(configuration['sauvegardesMaitrisees']));
+    }
+    // Les anciennes fiches ne contiennent pas toujours la configuration de classe.
+    const bonus = this.mecanique()['bonusMaitrise'];
+    return new Set(
+      DND.map((groupe) => groupe[0]).filter((caracteristique) => {
+        const score = this.scores()[caracteristique];
+        const sauvegarde = this.sauvegardes()[caracteristique];
+        return (
+          typeof score === 'number' &&
+          typeof sauvegarde === 'number' &&
+          typeof bonus === 'number' &&
+          bonus > 0 &&
+          sauvegarde === Math.floor((score - 10) / 2) + bonus
+        );
+      }),
+    );
+  });
+  autresMaitrises = computed(() => {
+    const competences = new Set(DND.flatMap((groupe) => groupe.slice(1)));
+    const armures = new Set(liste(this.f()['formationsArmures']));
+    return [...this.maitrises()].filter(
+      (valeur) => !competences.has(String(valeur)) && !armures.has(valeur),
+    );
+  });
+  equipement = computed(() => liste(this.f()['equipement']));
   seuils = computed(() => objet(this.f()['seuilsReussite']));
   competences = computed(() => objet(this.f()[this.dnd() ? 'bonusCompetences' : 'competences']));
   maitrises = computed(() => new Set(liste(this.f()['maitrises'])));
@@ -214,6 +267,8 @@ export class FicheFinalisee {
           ['Espèce', f['espece']],
           ['Alignement', f['alignement']],
           ['Expérience', f['experience']],
+          ['Âge', f['age']],
+          ['Genre', f['genre']],
         ]
       : [
           ['Culture', f['culture']],
@@ -255,17 +310,19 @@ export class FicheFinalisee {
       ? [
           ['Capacités de classe', f['aptitudesClasse']],
           ['Dons', f['dons']],
-          ['Maîtrises', f['maitrises']],
+          ['Maîtrises', this.autresMaitrises()],
           ['Formations en armures', f['formationsArmures']],
           ['Sorts', f['sorts']],
-          ['Équipement', f['equipement']],
           ['Langues', f['langues']],
           ['Pièces d’or', m['piecesOr']],
+          ['Apparence', f['apparence']],
+          ['Personnalité', f['personnalite']],
+          ['Passé', f['passe']],
+          ['Présent', f['present']],
         ]
       : [
           ['Récompenses', f['recompenses']],
           ['Vertus', f['vertus']],
-          ['Équipement de voyage', f['equipement']],
           ['Langues', f['langues']],
           ['Expérience acquise', f['experienceAcquise']],
         ];
@@ -283,6 +340,9 @@ export class FicheFinalisee {
     };
     const t = this.labels()[nom] ?? special[nom] ?? libelleChamp(nom);
     return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+  items(v: unknown): unknown[] | null {
+    return Array.isArray(v) ? v : null;
   }
   texte(v: unknown): string {
     if (v == null || v === '') return '—';
