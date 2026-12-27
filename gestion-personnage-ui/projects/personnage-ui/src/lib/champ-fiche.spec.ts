@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ChampFiche } from './champ-fiche';
 import { appliquerCatalogues } from './catalogues-creation';
-import { Schema, Guide } from './gestion-personnage-api';
+import { Schema, Guide, Creation } from './gestion-personnage-api';
 describe('Formulaires du gestionnaire', () => {
   it('refuse un ajout au-delà du quota ou hors catalogue mais laisse retirer un ancien choix invalide', async () => {
     const fixture = TestBed.createComponent(ChampFiche);
@@ -99,6 +99,75 @@ describe('Formulaires du gestionnaire', () => {
     expect(page.querySelectorAll('input:checked')).toHaveLength(3);
     expect(page.querySelectorAll('input:not(:checked):disabled')).toHaveLength(3);
   });
+  it.each([true, false])(
+    'distingue le don automatique du choix supplémentaire (espèce : %s)',
+    async (donOrigineAuChoix) => {
+      const schema: Schema = {
+        type: 'object',
+        properties: {
+          preparation: {
+            type: 'object',
+            properties: {
+              dons: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: { identifiant: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+      };
+      const creation = {
+        data: {
+          donnees: {
+            historique: { configuration: { donOrigine: 'VIGILANT' } },
+            espece: { configuration: { donOrigineAuChoix } },
+          },
+        },
+      } as Creation;
+      const guide = {
+        system: 'DND_2024',
+        options: { finalisation: { donsOrigine: ['VIGILANT', 'DOUE', 'ROBUSTE'] } },
+      } as Guide;
+      const valeur = [{ identifiant: 'VIGILANT' }];
+      appliquerCatalogues(schema, guide, creation, { preparation: { dons: valeur } });
+      const dons = schema.properties!['preparation'].properties!['dons'];
+      expect(dons.minItems).toBe(donOrigineAuChoix ? 2 : 1);
+      expect(dons.maxItems).toBe(dons.minItems);
+      const fixture = TestBed.createComponent(ChampFiche);
+      fixture.componentRef.setInput('schema', dons);
+      fixture.componentRef.setInput('label', 'Dons');
+      fixture.componentRef.setInput('value', valeur);
+      await fixture.whenStable();
+      const page = fixture.nativeElement as HTMLElement;
+      expect(page.textContent).toContain('Don d’historique acquis');
+      expect(page.textContent).not.toContain('Retirer');
+      expect(page.textContent).not.toContain('Ajouter Dons');
+      const emitted = vi.fn();
+      fixture.componentInstance.valueChange.subscribe(emitted);
+      fixture.componentInstance.retirer(0);
+      expect(emitted).not.toHaveBeenCalled();
+      const bouton = page.querySelector<HTMLButtonElement>('button.ajouter');
+      if (donOrigineAuChoix) {
+        expect(bouton?.textContent?.trim()).toBe('Choisir un don');
+        expect(page.textContent).toContain('1 don(s) supplémentaire(s)');
+        expect(dons.prefixItems?.[1].properties?.['identifiant'].enum).toEqual(['DOUE', 'ROBUSTE']);
+        bouton!.click();
+        expect(emitted).toHaveBeenCalledWith([...valeur, {}]);
+        fixture.componentRef.setInput('value', [...valeur, { identifiant: 'ROBUSTE' }]);
+        await fixture.whenStable();
+        expect(page.querySelector('button.ajouter')).toBeNull();
+        expect(page.textContent).toContain('Retirer');
+        expect(fixture.componentInstance.erreursLocales()).toEqual([]);
+      } else {
+        expect(bouton).toBeNull();
+        expect(page.textContent).toContain('Votre espèce ne demande aucun autre don');
+        expect(fixture.componentInstance.erreursLocales()).toEqual([]);
+      }
+    },
+  );
   it('renders nested ability maps and catalog choices without exposing version fields', async () => {
     const fixture = TestBed.createComponent(ChampFiche);
     fixture.componentRef.setInput('schema', {

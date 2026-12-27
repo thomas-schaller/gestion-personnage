@@ -209,7 +209,7 @@ export function consigneEtape(
                 : 'Ce don est attribué automatiquement ; aucun choix supplémentaire n’est nécessaire.')
       );
     case 'CHOIX_ESPECE':
-      return 'Choisissez les compétences supplémentaires de votre espèce et, si elle en accorde un, ajoutez son don. Le don d’historique est déjà enregistré. Les sorts ne sont demandés que pour un don d’initiation à la magie.';
+      return 'Choisissez les compétences supplémentaires de votre espèce. Le don d’historique est automatique ; seul le don supplémentaire éventuellement accordé par votre espèce est à choisir. Les sorts ne sont demandés que pour un don d’initiation à la magie.';
     case 'HISTORIQUE':
       return 'Choisissez votre historique. Le don, les compétences et les maîtrises fixes sont attribués automatiquement. Seuls les choix supplémentaires vous seront demandés.';
     default:

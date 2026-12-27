@@ -478,6 +478,11 @@ export function appliquerCatalogues(
     if (!dons['x-single-item']) {
       dons.minItems = dons.maxItems = nombre;
       dons['x-fixed-items'] = 1;
+      dons['x-add-label'] = 'Choisir un don';
+      dons.description =
+        nombre === 2
+          ? 'Votre don d’historique est acquis. Sélectionnez un seul don supplémentaire d’origine pour votre espèce.'
+          : 'Votre don d’historique est acquis. Votre espèce ne demande aucun autre don d’origine.';
     }
     const acquis = new Set([
       ...competencesAcquises,
@@ -496,8 +501,14 @@ export function appliquerCatalogues(
       const maitrises = ['MUSICIEN', 'FACONNEUR', 'DOUE'].includes(id);
       s.title =
         index === 0 ? 'Don de l’historique (automatique)' : 'Don supplémentaire de l’espèce';
+      const nomDon = String(objet(fin['nomsDons'])[id] ?? libelleChamp(id));
       s.description =
-        id && !magique && !maitrises ? 'Ce don ne demande aucun choix supplémentaire.' : undefined;
+        index === 0
+          ? `Don d’historique acquis : ${nomDon}.` +
+            (!magique && !maitrises ? ' Aucun choix à effectuer pour ce don d’historique.' : '')
+          : id && !magique && !maitrises
+            ? 'Ce don est sélectionné et ne nécessite pas de configuration supplémentaire.'
+            : undefined;
       s.required = [
         'identifiant',
         ...(magique
@@ -513,11 +524,13 @@ export function appliquerCatalogues(
             : !(magique
                 ? ['caracteristiqueMagie', 'toursDeMagie', 'sortNiveau1'].includes(nom)
                 : maitrises && nom === 'maitrises');
-      if (index !== 0 && champs['identifiant'])
+      if (index !== 0 && champs['identifiant']) {
+        champs['identifiant'].title = 'Don supplémentaire à choisir';
         choix(
           champs['identifiant'],
           liste(fin['donsOrigine']).filter((v) => v === 'DOUE' || v !== historique['donOrigine']),
         );
+      }
       if (magique) {
         const classeSort = id.endsWith('CLERC')
           ? 'CLERIC'
