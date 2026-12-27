@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ChampFiche } from './champ-fiche';
+import { appliquerCatalogues } from './catalogues-creation';
+import { Schema, Guide } from './gestion-personnage-api';
 describe('Formulaires du gestionnaire', () => {
   it('refuse un ajout au-delà du quota ou hors catalogue mais laisse retirer un ancien choix invalide', async () => {
     const fixture = TestBed.createComponent(ChampFiche);
@@ -26,6 +28,76 @@ describe('Formulaires du gestionnaire', () => {
     await fixture.whenStable();
     fixture.componentInstance.basculer('INTUITION');
     expect(emitted).toHaveBeenLastCalledWith(['PERCEPTION', 'INTUITION']);
+  });
+  it('ordonne et sépare les maîtrises du don Doué avec un quota commun à toutes les catégories', async () => {
+    const maitrises: Schema = { type: 'array', items: { type: 'string' } };
+    const schema: Schema = {
+      type: 'object',
+      properties: {
+        preparation: {
+          type: 'object',
+          properties: {
+            dons: {
+              type: 'array',
+              'x-single-item': true,
+              items: {
+                type: 'object',
+                properties: { identifiant: { type: 'string' }, maitrises },
+              },
+            },
+          },
+        },
+      },
+    };
+    const guide: Guide = {
+      system: 'DND_2024',
+      name: 'D&D',
+      links: {},
+      actions: {},
+      steps: [],
+      limitations: [],
+      options: {
+        finalisation: {
+          outils: ['LUTH', 'JEU_DE_DES', 'OUTILS_DE_VOLEUR', 'OUTILS_DE_MACON'],
+          outilsParCategorie: {
+            JEUX: ['JEU_DE_DES'],
+            INSTRUMENTS_DE_MUSIQUE: ['LUTH'],
+            OUTILS_D_ARTISAN: ['OUTILS_DE_MACON'],
+          },
+          outilsParDon: {
+            DOUE: [
+              'LUTH',
+              'JEU_DE_DES',
+              'OUTILS_DE_VOLEUR',
+              'ACROBATIES',
+              'OUTILS_DE_MACON',
+              'PERCEPTION',
+            ],
+          },
+        },
+      },
+    };
+    appliquerCatalogues(schema, guide, null, { preparation: { dons: [{ identifiant: 'DOUE' }] } });
+    const champ =
+      schema.properties!['preparation'].properties!['dons'].items!.properties!['maitrises'];
+    expect(champ.items?.enum).toEqual([
+      'ACROBATIES',
+      'PERCEPTION',
+      'OUTILS_DE_MACON',
+      'OUTILS_DE_VOLEUR',
+      'JEU_DE_DES',
+      'LUTH',
+    ]);
+    const fixture = TestBed.createComponent(ChampFiche);
+    fixture.componentRef.setInput('schema', champ);
+    fixture.componentRef.setInput('value', ['ACROBATIES', 'JEU_DE_DES', 'LUTH']);
+    await fixture.whenStable();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(
+      [...page.querySelectorAll('.titre-groupe-choix')].map((e) => e.textContent.trim()),
+    ).toEqual(['Compétences', 'Outils', 'Jeux', 'Instruments de musique']);
+    expect(page.querySelectorAll('input:checked')).toHaveLength(3);
+    expect(page.querySelectorAll('input:not(:checked):disabled')).toHaveLength(3);
   });
   it('renders nested ability maps and catalog choices without exposing version fields', async () => {
     const fixture = TestBed.createComponent(ChampFiche);

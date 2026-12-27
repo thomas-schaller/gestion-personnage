@@ -116,6 +116,31 @@ export function appliquerCatalogues(
       ? liste(objet(fin['outilsParDon'])['DOUE']).filter((v) => !liste(fin['outils']).includes(v))
       : []),
   ]);
+  // L'API fournit les catégories ; l'ordre de présentation ne dépend pas de celui des ensembles Java.
+  const categoriesOutils = objet(fin['outilsParCategorie']);
+  const jeux = new Set(liste(categoriesOutils['JEUX']));
+  const instruments = new Set(liste(categoriesOutils['INSTRUMENTS_DE_MUSIQUE']));
+  const nomsOutils = objet(fin['nomsOutils']);
+  function collectionMaitrises(s: Schema, valeurs: unknown[], nombre: number) {
+    const groupes = [
+      { label: 'Compétences', values: [] as string[] },
+      { label: 'Outils', values: [] as string[] },
+      { label: 'Jeux', values: [] as string[] },
+      { label: 'Instruments de musique', values: [] as string[] },
+    ];
+    for (const v of new Set(valeurs.filter((v): v is string => typeof v === 'string'))) {
+      const index = jeux.has(v) ? 2 : instruments.has(v) ? 3 : competencesCatalogue.has(v) ? 0 : 1;
+      groupes[index].values.push(v);
+    }
+    const nom = (v: string) => String(nomsOutils[v] ?? libelleChamp(v));
+    for (const groupe of groupes) groupe.values.sort((a, b) => nom(a).localeCompare(nom(b), 'fr'));
+    collection(
+      s,
+      groupes.flatMap((g) => g.values),
+      nombre,
+    );
+    s['x-choice-groups'] = groupes.filter((g) => g.values.length);
+  }
   const formationsArmes = new Set(liste(classe['maitrisesArmes']));
   if (['PROTECTEUR', 'GARDIEN'].includes(String(capacites['ordre'])))
     formationsArmes.add('ARMES_DE_GUERRE');
@@ -273,7 +298,7 @@ export function appliquerCatalogues(
           );
         }
         if (nom === 'outilsClasse')
-          collection(
+          collectionMaitrises(
             s,
             outilsPour(classe['choixOutils']).filter(
               (v) =>
@@ -284,7 +309,7 @@ export function appliquerCatalogues(
             Number(objet(classe['choixOutils'])['nombre'] ?? 0),
           );
         if (nom === 'outilsHistorique')
-          collection(
+          collectionMaitrises(
             s,
             outilsPour(historique['choixOutils']).filter(
               (v) =>
@@ -509,7 +534,7 @@ export function appliquerCatalogues(
         const autres = courants.flatMap((v, i) =>
           i === index ? [] : liste(objet(v)['maitrises']),
         );
-        collection(
+        collectionMaitrises(
           champs['maitrises'],
           liste(objet(fin['outilsParDon'])[id]).filter(
             (v) => !acquis.has(v) && !autres.includes(v),

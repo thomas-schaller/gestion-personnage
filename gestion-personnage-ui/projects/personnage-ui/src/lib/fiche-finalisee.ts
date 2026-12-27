@@ -46,6 +46,13 @@ const ANNEAU = [
             </div>
           }
         </dl>
+        @if (dnd()) {
+          <p class="legende-maitrise">
+            <span>○ Non maîtrisée</span>
+            <span>● Maîtrisée</span>
+            <span>★ Expertise</span>
+          </p>
+        }
         <div class="caracteristiques">
           @for (groupe of groupes(); track groupe[0]) {
             <section class="caracteristique">
@@ -61,8 +68,31 @@ const ANNEAU = [
               </div>
               <dl class="competences">
                 @for (competence of groupe.slice(1); track competence) {
-                  <div>
+                  <div
+                    [class.competence-maitrisee]="dnd() && maitrises().has(competence)"
+                    [class.competence-expertise]="dnd() && expertises().has(competence)"
+                  >
                     <dt>
+                      @if (dnd()) {
+                        <span
+                          class="marque-maitrise"
+                          role="img"
+                          [attr.aria-label]="
+                            expertises().has(competence)
+                              ? 'Expertise'
+                              : maitrises().has(competence)
+                                ? 'Maîtrisée'
+                                : 'Non maîtrisée'
+                          "
+                          >{{
+                            expertises().has(competence)
+                              ? '★'
+                              : maitrises().has(competence)
+                                ? '●'
+                                : '○'
+                          }}</span
+                        >
+                      }
                       {{ libelle(competence) }}
                       @if (!dnd() && favorites().includes(competence)) {
                         <span aria-label="Favorite">★</span>
@@ -150,6 +180,8 @@ export class FicheFinalisee {
   sauvegardes = computed(() => objet(this.f()['jetsSauvegarde']));
   seuils = computed(() => objet(this.f()['seuilsReussite']));
   competences = computed(() => objet(this.f()[this.dnd() ? 'bonusCompetences' : 'competences']));
+  maitrises = computed(() => new Set(liste(this.f()['maitrises'])));
+  expertises = computed(() => new Set(liste(this.mecanique()['expertises'])));
   favorites = computed(() => liste(this.f()['favorites']));
   attaques = computed(() => liste(this.mecanique()['attaques']).map(objet));
   equipementCombat = computed(() => {

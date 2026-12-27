@@ -27,6 +27,35 @@ describe('Fiche finalisée compacte', () => {
     expect(page.querySelector('details')?.open).toBe(false);
   });
 
+  it('distingue les trois états de maîtrise selon les données de la fiche, et non le bonus', async () => {
+    const f = TestBed.createComponent(FicheFinalisee);
+    f.componentRef.setInput('systeme', 'DND_2024');
+    f.componentRef.setInput('value', {
+      maitrises: ['ACROBATIES', 'DISCRETION', 'OUTILS_DE_VOLEUR'],
+      caracteristiques: { DEXTERITE: 16 },
+      bonusCompetences: { ACROBATIES: 5, ESCAMOTAGE: 5, DISCRETION: 7 },
+      mecanique: { expertises: ['DISCRETION'] },
+    });
+    await f.whenStable();
+    const page = f.nativeElement as HTMLElement;
+    const ligne = (nom: string) =>
+      [...page.querySelectorAll('.competences > div')].find((e) =>
+        e.querySelector('dt')?.textContent?.includes(nom),
+      )!;
+    expect(ligne('Acrobaties').querySelector('[aria-label="Maîtrisée"]')?.textContent).toContain(
+      '●',
+    );
+    expect(ligne('Acrobaties').classList.contains('competence-maitrisee')).toBe(true);
+    expect(
+      ligne('Escamotage').querySelector('[aria-label="Non maîtrisée"]')?.textContent,
+    ).toContain('○');
+    expect(ligne('Escamotage').classList.contains('competence-maitrisee')).toBe(false);
+    expect(ligne('Discrétion').querySelector('[aria-label="Expertise"]')?.textContent).toContain(
+      '★',
+    );
+    expect(ligne('Discrétion').classList.contains('competence-expertise')).toBe(true);
+  });
+
   it('présente les rangs, seuils et ressources de l’Anneau Unique', async () => {
     const f = TestBed.createComponent(FicheFinalisee);
     f.componentRef.setInput('systeme', 'THE_ONE_RING_2E');
