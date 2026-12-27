@@ -4,6 +4,10 @@ Workspace Angular de l'ADR-0025 : `personnage-core` (contrats et ports), `person
 
 ## Démarrage
 
+Pour démarrer l'application complète sans installer Node sur l'hôte, suivre
+[le guide Docker Compose](../README.md#application-complète-dans-docker).
+L'interface Docker est disponible par défaut sur <http://localhost:8088>.
+
 Node 24.24.0, pnpm 11.25.0, Angular 22.3.4 (version alignée sur carnet-aventure).
 Configurer `NODE_AUTH_TOKEN` avec un jeton de lecture GitHub Packages (PAT classique
 avec `read:packages` et les droits sur ces packages) dans l’environnement, sans

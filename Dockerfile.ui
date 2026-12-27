@@ -1,0 +1,19 @@
+# syntax=docker/dockerfile:1
+FROM node:24.24.0-bookworm-slim AS build
+WORKDIR /workspace
+RUN npm install --global pnpm@11.25.0
+COPY gestion-personnage-ui/package.json gestion-personnage-ui/pnpm-lock.yaml gestion-personnage-ui/pnpm-workspace.yaml ./
+# pnpm 11 ne développe les jetons que dans une configuration de confiance.
+# Le jeton est fourni par BuildKit et ne figure jamais dans une couche de l'image.
+RUN --mount=type=secret,id=npm_token,env=NODE_AUTH_TOKEN,required=true \
+    printf '%s\n' '@thomas-schaller:registry=https://npm.pkg.github.com' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > /root/.npmrc \
+    && pnpm install --frozen-lockfile \
+    && rm /root/.npmrc
+COPY gestion-personnage-ui/ ./
+RUN pnpm build
+
+FROM nginxinc/nginx-unprivileged:stable-alpine
+COPY deployment/nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /workspace/dist/personnage-app/browser/ /usr/share/nginx/html/
+EXPOSE 8080
+HEALTHCHECK --interval=10s --timeout=3s --retries=6 CMD wget -q -O /dev/null http://127.0.0.1:8080/health || exit 1

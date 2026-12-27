@@ -9,3 +9,11 @@ data
 **/data
 .env
 *.log
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/.npmrc
+.ci
+**/.env
+**/.env.*
