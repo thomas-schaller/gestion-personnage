@@ -127,22 +127,27 @@ import { Schema, libelleChamp } from './gestion-personnage-api';
             }
           </div>
         }
-        <div class="grid gap-2 responsive-two-columns">
-          @for (option of schema().items?.enum ?? []; track $index) {
-            <label class="choix-case" [class.choix-selectionne]="liste().includes(option)">
-              <input
-                type="checkbox"
-                [checked]="liste().includes(option)"
-                [disabled]="
-                  disabled() ||
-                  (!liste().includes(option) && liste().length >= (schema().maxItems ?? Infinity))
-                "
-                (change)="basculer(option)"
-              />
-              {{ schema().items?.['x-labels']?.['' + option] ?? libelle('' + option) }}
-            </label>
+        @for (groupe of groupesChoix(); track groupe.label) {
+          @if (groupe.label) {
+            <p class="titre-groupe-choix">{{ groupe.label }}</p>
           }
-        </div>
+          <div class="grid gap-2 responsive-two-columns">
+            @for (option of groupe.values; track $index) {
+              <label class="choix-case" [class.choix-selectionne]="liste().includes(option)">
+                <input
+                  type="checkbox"
+                  [checked]="liste().includes(option)"
+                  [disabled]="
+                    disabled() ||
+                    (!liste().includes(option) && liste().length >= (schema().maxItems ?? Infinity))
+                  "
+                  (change)="basculer(option)"
+                />
+                {{ schema().items?.['x-labels']?.['' + option] ?? libelle('' + option) }}
+              </label>
+            }
+          </div>
+        }
       </fieldset>
     } @else if (type() === 'array' && schema()['x-single-item']) {
       <app-champ-fiche
@@ -389,6 +394,24 @@ export class ChampFiche {
     this.tiragesPreferes.set(affectations);
     this.valueChange.emit(scores);
   }
+  groupesChoix = computed(() => {
+    const choix = this.schema().items?.enum ?? [];
+    const groupes = this.schema()['x-choice-groups'];
+    if (!groupes?.length) return [{ label: '', values: choix }];
+    const vus = new Set<string | number | null>();
+    const resultat = groupes
+      .map((g) => ({
+        label: g.label,
+        values: g.values.filter((v) => {
+          if (!choix.includes(v) || vus.has(v)) return false;
+          vus.add(v);
+          return true;
+        }),
+      }))
+      .filter((g) => g.values.length);
+    const restants = choix.filter((v) => !vus.has(v));
+    return restants.length ? [...resultat, { label: 'Autres', values: restants }] : resultat;
+  });
   choixIndisponibles = computed(() => [
     ...new Set(
       this.liste().filter((v) => !(this.schema().items?.enum ?? []).includes(v as string)),

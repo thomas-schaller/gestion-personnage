@@ -18,6 +18,7 @@ export interface Schema {
   'x-labels'?: Record<string, string>;
   'x-choice-cards'?: boolean;
   'x-choice-list'?: boolean;
+  'x-choice-groups'?: { label: string; values: string[] }[];
   'x-single-item'?: boolean;
   'x-hidden'?: boolean;
   'x-free-text'?: boolean;

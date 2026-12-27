@@ -113,3 +113,30 @@ summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.legende-maitrise {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin: 0;
+  color: var(--personnage-muted, #62686e);
+}
+
+.marque-maitrise {
+  display: inline-block;
+  min-width: 1.15em;
+  text-align: center;
+}
+
+.competence-maitrisee,
+.competence-expertise {
+  background: var(--personnage-selected, #e4ecfc);
+  border-radius: 0.25rem;
+  padding-inline: 0.25rem;
+}
+
+.competence-maitrisee dt,
+.competence-expertise dt {
+  color: var(--personnage-text, inherit);
+  font-weight: 700;
+}

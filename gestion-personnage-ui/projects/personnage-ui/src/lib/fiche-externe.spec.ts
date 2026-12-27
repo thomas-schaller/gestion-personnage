@@ -1211,7 +1211,10 @@ describe('Fiche externe via les ports injectables', () => {
         ...gDnd,
         actions: { 'save-preparation': don },
         options: {
-          finalisation: { outilsParDon: { MUSICIEN: ['LUTH', 'FLUTE', 'TAMBOUR', 'HARPE'] } },
+          finalisation: {
+            outilsParDon: { MUSICIEN: ['LUTH', 'FLUTE', 'TAMBOUR', 'HARPE'] },
+            outilsParCategorie: { INSTRUMENTS_DE_MUSIQUE: ['LUTH', 'FLUTE', 'TAMBOUR', 'HARPE'] },
+          },
         },
         steps: [
           {
@@ -1236,7 +1239,7 @@ describe('Fiche externe via les ports injectables', () => {
     const mutation = http.expectOne(base + '/gestion-personnage/appeler');
     expect(mutation.request.body.body.preparation.dons[0]).toEqual({
       identifiant: 'MUSICIEN',
-      maitrises: ['LUTH', 'FLUTE', 'TAMBOUR'],
+      maitrises: ['FLUTE', 'HARPE', 'LUTH'],
       toursDeMagie: [],
       caracteristiqueMagie: null,
       sortNiveau1: null,
