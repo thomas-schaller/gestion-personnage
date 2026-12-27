@@ -121,6 +121,9 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
 
     public void choisirCompetencesClasse(Set<String> competences, Instant instant) {
         require(details.origin() != null && competences != null && !competences.isEmpty(), "Choisir la classe puis ses compétences.");
+        require(donnees().preparation() == null || java.util.Collections.disjoint(
+                competences, donnees().preparation().capacites().competencesEspece()),
+                "Choisir des compétences de classe qui ne sont pas déjà maîtrisées par l’espèce.");
         enregistrer(donnees().avecCompetencesClasse(competences), details.abilities(), instant);
     }
     public void choisirLangues(Set<String> langues, Instant instant) {
@@ -207,3 +210,4 @@ public final class CreationPersonnageDD52 implements CreationPersonnage {
         return this;
     }
 }
+

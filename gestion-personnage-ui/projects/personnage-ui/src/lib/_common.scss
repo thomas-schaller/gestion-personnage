@@ -14,6 +14,16 @@ textarea {
 
 button {
   cursor: pointer;
+  border: 1px solid var(--personnage-primary, #385c91);
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  font-weight: 600;
+  background: var(--personnage-subtle, #f3f4f6);
+  min-height: 2.5rem;
+}
+
+button:not(:disabled):hover {
+  background: var(--personnage-selected, #e4ecfc);
 }
 
 button:disabled {

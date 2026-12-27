@@ -1,0 +1,115 @@
+@use 'common';
+
+.fiche {
+  display: grid;
+  gap: 0.65rem;
+  font-size: 0.875rem;
+  container-type: inline-size;
+}
+
+header,
+.rubrique,
+.caracteristique,
+.statistiques > div {
+  border: 1px solid var(--personnage-border, #a4a8ad);
+  border-radius: 0.5rem;
+  padding: 0.65rem;
+}
+
+.nom {
+  font-size: 1.35rem;
+}
+
+.identite,
+.statistiques,
+.caracteristiques,
+.rubriques {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin: 0;
+}
+
+.identite {
+  margin-top: 0.4rem;
+}
+
+.statistiques {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+}
+
+.statistiques > div {
+  background: var(--personnage-subtle, #f3f4f6);
+  text-align: center;
+}
+
+dt {
+  color: var(--personnage-muted, #62686e);
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.statistiques dd {
+  font-size: 1.2rem;
+}
+
+h4 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  margin: 0 0 0.35rem;
+}
+
+.score,
+.ligne,
+.competences > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.score {
+  background: var(--personnage-subtle, #f3f4f6);
+  padding: 0.3rem;
+  border-radius: 0.3rem;
+}
+
+.score strong {
+  font-size: 1.35rem;
+}
+
+.competences {
+  margin: 0.3rem 0 0;
+}
+
+.competences > div,
+.ligne {
+  padding: 0.18rem 0;
+  border-bottom: 1px solid var(--personnage-border, #a4a8ad);
+}
+
+.competences > div:last-child,
+.ligne:last-child {
+  border-bottom: 0;
+}
+
+.rubrique p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem;
+}
+
+@container (width >= 39rem) {
+  .caracteristiques {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

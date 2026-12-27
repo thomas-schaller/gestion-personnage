@@ -45,7 +45,7 @@ import {
 } from './caracteristiques-dnd';
 import { nettoyerDons } from './catalogues-creation';
 import { ChampFiche } from './champ-fiche';
-import { ValeurFiche } from './valeur-fiche';
+import { FicheFinalisee } from './fiche-finalisee';
 import {
   consigneEtape,
   etapeAvecChoix,
@@ -64,7 +64,7 @@ import {
 
 @Component({
   selector: 'app-fiche-externe',
-  imports: [ChampFiche, ValeurFiche, EtapierCreation],
+  imports: [ChampFiche, FicheFinalisee, EtapierCreation],
   styleUrl: './fiche-externe.scss',
   template: `<section class="flex flex-col gap-4" aria-label="Fiche de personnage">
     <h3 class="text-xl">Fiche de {{ creation()?.name || nom() }}</h3>
@@ -92,7 +92,7 @@ import {
           proposée par le gestionnaire.
         </p>
         @if (fiche(); as fiche) {
-          <app-valeur-fiche [value]="fiche" />
+          <app-fiche-finalisee [value]="fiche" [systeme]="creation.system" [labels]="libelles()" />
         }
       } @else {
         @if (guide(); as guide) {

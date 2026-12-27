@@ -180,6 +180,7 @@ import { Schema, libelleChamp } from './gestion-personnage-api';
           </button>
         }
         <button
+          class="ajouter"
           type="button"
           (click)="ajouter()"
           [disabled]="disabled() || liste().length >= (schema().maxItems ?? Infinity)"
@@ -388,9 +389,11 @@ export class ChampFiche {
     this.tiragesPreferes.set(affectations);
     this.valueChange.emit(scores);
   }
-  choixIndisponibles = computed(() =>
-    this.liste().filter((v) => !(this.schema().items?.enum ?? []).includes(v as string)),
-  );
+  choixIndisponibles = computed(() => [
+    ...new Set(
+      this.liste().filter((v) => !(this.schema().items?.enum ?? []).includes(v as string)),
+    ),
+  ]);
   champs = computed(() => {
     const s = this.schema();
     if (s.properties)
