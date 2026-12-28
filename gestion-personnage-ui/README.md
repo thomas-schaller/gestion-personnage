@@ -88,28 +88,33 @@ Pour installer depuis un autre projet, configurer le registre dans son `.npmrc` 
 Puis, avec un token autorisé à lire ces packages (ne jamais le versionner) :
 
 ```sh
-pnpm add @thomas-schaller/personnage-core@0.1.0 @thomas-schaller/personnage-ui@0.1.0
+pnpm add @thomas-schaller/personnage-core@0.1.6 @thomas-schaller/personnage-ui@0.1.6
 ```
 
 Configurer les ports dans l'application hôte, selon son authentification et
 son mode d'accès au lanceur de dés. Le dépôt ne modifie pas la visibilité des packages.
 
-### Tests de jeu depuis une fiche finalisée
+### Tests de jeu depuis une fiche finalisée (ADR-0026)
 
-Les boutons des bonus ouvrent un panneau de jet. Le port facultatif `TIRAGE_TEST` (de
-`personnage-core`) reçoit des groupes de dés bruts ; l’application hôte fournit son
-adaptateur au lanceur de dés. Sans ce port, la fiche reste consultable comme auparavant.
+Les boutons de la fiche de l'application autonome ouvrent un panneau lorsque le
+catalogue de tests publié par le serveur contient le test correspondant. Sans le
+port facultatif `TIRAGE_TEST`, la fiche reste consultable sans lancer de dés.
 
-- D&D 2024 : test de caractéristique, test de compétence ou jet de sauvegarde.
-  Normal, avantage ou désavantage ; degré de difficulté facultatif. Le résultat
-  utilise le bonus déjà affiché sur la fiche (maîtrise et expertise incluses pour
-  les compétences). Un 1 ou un 20 naturel ne constitue pas un échec ou une
-  réussite automatique de ces tests.
-- Anneau Unique : tests de compétences communes, rang et seuil de réussite issus
-  de la fiche. Une compétence favorite propose un jet favorisé. Les états
-  épuisé/mélancolique sont des options du jet, car la fiche initiale ne suit pas
-  encore tous les états en cours de jeu. Aucun point d'Espoir n'est dépensé.
+- `TestsPersonnageApi` (core) consulte le catalogue et prépare le test avec la
+  version de la fiche et les options choisies.
+- `FormulaireTestPersonnage` (UI) affiche les choix génériques du catalogue et
+  émet une demande ; il ne connaît ni le système de règles ni le lanceur.
+- L'hôte fournit `TIRAGE_TEST`, qui lance les groupes préparés par l'API.
+  Les valeurs brutes sont transmises à `TestsPersonnageApi.resoudre`.
+- Le serveur fournit le résultat interprété ; le client affiche sa description,
+  son total et sa réussite. En cas d'échec de résolution, les dés sont conservés
+  dans le panneau pour réessayer la même demande. Fermer le panneau annule le test.
 
-Le calcul est pur (`groupesTest`, `resoudreTest`) ; le jet ne modifie ni la
-fiche ni le journal. Les attaques, jets spéciaux, dépense d'Espoir et suivi des
-états persistants ne font pas partie de cette évolution.
+Les anciens calculs TypeScript `groupesTest` et `resoudreTest` ont été retirés.
+Aucune mutation de fiche ni d'entrée de journal n'est effectuée par ces composants.
+Le Carnet utilisera le formulaire et le contrat dans son journal pour choisir
+l'orchestration selon qu'il s'agit d'un PJ ou PNJ.
+
+Le périmètre métier reste celui de l'ADR-0026 : caractéristiques, compétences et
+sauvegardes D&D ; compétences communes de l'Anneau Unique. Les effets spéciaux,
+la dépense de ressources et le suivi persistant des états restent hors périmètre.

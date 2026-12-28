@@ -68,7 +68,7 @@ Conserver le moteur dans le carnet : rejeté (duplication et divergence). Partag
 2. Implémenter domaine Java, API générique et tests de contrat dans gestion-personnage. Les anciens clients restent compatibles pendant la transition.
 3. Rebrancher personnage-core et personnage-ui sur le contrat ; publier les packages (nouvelle version, tests et CI).
 4. Adapter la PR carnet #43 : catalogue et formulaire génériques, jet préparé, PNJ automatique, PJ manuel, résultat distant et journal idempotent.
-5. Nettoyer les règles historiques du carnet et le moteur TypeScript ; vérifier références et compatibilité des journaux existants (pas de réinterprétation historique), puis tests intégrés et Docker.
+5. Nettoyer les règles historiques du carnet ; vérifier références et compatibilité des journaux existants (pas de réinterprétation historique), puis tests intégrés et Docker.
 6. Retirer le statut brouillon du carnet une fois la dépendance livrée et les contrôles verts.
 
-Aucun changement de schéma du journal n'est requis pour les événements historiques. Les étapes 3 à 6 sont encore à réaliser.
+Aucun changement de schéma du journal n'est requis pour les événements historiques. Le moteur TypeScript a été remplacé par le contrat REST et le formulaire générique dans la livraison Angular 0.1.6. Sa publication est déclenchée après fusion de la PR de cette livraison. Les étapes 4 à 6 restent à réaliser.

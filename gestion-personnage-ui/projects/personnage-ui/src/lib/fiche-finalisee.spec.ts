@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { TIRAGE_TEST } from '@thomas-schaller/personnage-core';
-import { of, Subject, throwError } from 'rxjs';
+import { DefinitionTest, PERSONNAGE_API, TIRAGE_TEST } from '@thomas-schaller/personnage-core';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { FicheFinalisee } from './fiche-finalisee';
 
 describe('Fiche finalisée compacte', () => {
@@ -110,101 +110,178 @@ describe('Fiche finalisée compacte', () => {
   });
 });
 
-describe('Jets depuis une fiche finalisée', () => {
+describe('Jets depuis une fiche finalisée via le serveur', () => {
   const dnd = {
     caracteristiques: { DEXTERITE: 16 },
     bonusCompetences: { ACROBATIES: 7 },
     jetsSauvegarde: { DEXTERITE: 5 },
   };
-  async function fiche(value: unknown, systeme: string, tirerTest: ReturnType<typeof vi.fn>) {
+  const definition = (id: string, defaut = 'normal'): DefinitionTest => ({
+    id,
+    libelle: id,
+    categorie: 'Tests',
+    options: [
+      {
+        id: 'mode',
+        libelle: 'Mode',
+        type: 'select',
+        defaut,
+        minimum: null,
+        maximum: null,
+        choix: [
+          { valeur: 'normal', libelle: 'Normal' },
+          { valeur: 'favorable', libelle: 'Favorisé' },
+        ],
+      },
+    ],
+  });
+  async function fiche(
+    value: unknown,
+    systeme: string,
+    tirerTest: ReturnType<typeof vi.fn>,
+    tests: DefinitionTest[],
+    groupes = [{ faces: 20, quantity: 1 }],
+    resoudre: (body?: unknown) => Observable<unknown> = vi.fn(() =>
+      of({ total: 99, reussite: null, description: 'Interprétation serveur', details: {} }),
+    ),
+  ) {
+    const appeler = vi.fn((lien: { href: string; method: string }, body?: unknown) => {
+      if (lien.method === 'GET') return of({ version: 8, tests });
+      if (lien.href.endsWith('/prepare')) return of({ version: 8, test: 'test', groupes });
+      return resoudre(body);
+    });
     TestBed.configureTestingModule({
-      providers: [{ provide: TIRAGE_TEST, useValue: { tirerTest } }],
+      providers: [
+        { provide: TIRAGE_TEST, useValue: { tirerTest } },
+        { provide: PERSONNAGE_API, useValue: { appeler } },
+      ],
     });
     const f = TestBed.createComponent(FicheFinalisee);
     f.componentRef.setInput('systeme', systeme);
     f.componentRef.setInput('value', value);
+    f.componentRef.setInput('referenceId', 'fiche-id');
     await f.whenStable();
     const page = f.nativeElement as HTMLElement;
+    const bouton = (texte: string) =>
+      [...page.querySelectorAll('app-test-personnage button')].find((e) =>
+        e.textContent?.includes(texte),
+      ) as HTMLButtonElement;
     return {
       f,
       page,
+      appeler,
+      bouton,
       click: async (nom: string) => {
         page.querySelector<HTMLButtonElement>('[aria-label="' + nom + '"]')!.click();
         await f.whenStable();
       },
       lancer: async () => {
-        const btn = [...page.querySelectorAll('app-test-personnage button')].find((e) =>
-          e.textContent?.includes('Lancer les dés'),
-        ) as HTMLButtonElement;
-        btn.click();
+        bouton('Lancer les dés').click();
         await f.whenStable();
       },
     };
   }
   it.each([
-    ['Test de caractéristique : Dextérité', 13],
-    ['Test de compétence : Acrobaties', 17],
-    ['Jet de sauvegarde : Dextérité', 15],
-  ])('utilise le bon modificateur : %s', async (nom, total) => {
+    ['Test de caractéristique : Dextérité', 'caracteristique:DEXTERITE'],
+    ['Test de compétence : Acrobaties', 'competence:ACROBATIES'],
+    ['Jet de sauvegarde : Dextérité', 'sauvegarde:DEXTERITE'],
+  ])('utilise le catalogue et le résultat distant : %s', async (nom, id) => {
     const tirer = vi.fn(() => of([[10]]));
-    const { page, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+    const { page, click, lancer, appeler } = await fiche(dnd, 'DND_2024', tirer, [definition(id)]);
     await click(nom);
     await lancer();
+    const demande = { version: 8, test: id, options: { mode: 'normal' } };
+    expect(appeler).toHaveBeenCalledWith(
+      { href: '/api/v1/character-creations/fiche-id/tests/prepare', method: 'POST' },
+      demande,
+    );
     expect(tirer).toHaveBeenCalledWith([{ faces: 20, quantity: 1 }]);
-    expect(page.querySelector('.resultat')?.textContent).toContain('Total : ' + total);
-    expect(page.querySelector('.resultat')?.textContent).not.toContain('Réussite');
+    expect(appeler).toHaveBeenCalledWith(
+      { href: '/api/v1/character-creations/fiche-id/tests/resolve', method: 'POST' },
+      { demande, des: [[10]] },
+    );
+    expect(page.querySelector('.resultat')?.textContent).toContain('Total : 99');
   });
-  it('propose automatiquement le jet favorisé de l’Anneau Unique et affiche les symboles', async () => {
+
+  it('ne propose pas un test sans définition publiée', async () => {
+    const { page } = await fiche(dnd, 'DND_2024', vi.fn(), []);
+    expect(page.querySelector('.bouton-jet')).toBeNull();
+  });
+
+  it('restitue le mode par défaut et les groupes de dés fournis par le serveur', async () => {
     const tirer = vi.fn(() =>
       of([
         [11, 12],
         [6, 3],
       ]),
     );
-    const { page, click, lancer } = await fiche(
-      {
-        seuilsReussite: { corps: 14 },
-        competences: { PRESENCE: 'APPRENTI' },
-        favorites: ['PRESENCE'],
-      },
-      'THE_ONE_RING_2E',
-      tirer,
+    const resoudre = vi.fn(() =>
+      of({ total: null, reussite: true, description: 'Gandalf', details: {} }),
     );
-    await click('Test de compétence : Presence');
-    await lancer();
-    expect(tirer).toHaveBeenCalledWith([
+    const groupes = [
       { faces: 12, quantity: 2 },
       { faces: 6, quantity: 2 },
-    ]);
+    ];
+    const { page, click, lancer, appeler } = await fiche(
+      { competences: { PRESENCE: 'APPRENTI' } },
+      'THE_ONE_RING_2E',
+      tirer,
+      [definition('competence:PRESENCE', 'favorable')],
+      groupes,
+      resoudre,
+    );
+    await click('Test de compétence : Presence');
+    expect(page.querySelector<HTMLSelectElement>('app-test-personnage select')?.value).toBe(
+      'favorable',
+    );
+    await lancer();
+    expect(tirer).toHaveBeenCalledWith(groupes);
+    expect(appeler).toHaveBeenCalledWith(
+      expect.objectContaining({ href: expect.stringContaining('/prepare') }),
+      { version: 8, test: 'competence:PRESENCE', options: { mode: 'favorable' } },
+    );
     expect(page.querySelector('.resultat')?.textContent).toContain('Gandalf');
-    expect(page.querySelector('.resultat')?.textContent).toContain('Réussite');
   });
-  it('empêche les doubles lancers en cours et permet de fermer un test', async () => {
+
+  it('empêche les doubles lancers en cours et annule en fermant', async () => {
     const resultat = new Subject<number[][]>();
     const tirer = vi.fn(() => resultat);
-    const { page, f, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+    const { page, f, click, lancer, bouton } = await fiche(dnd, 'DND_2024', tirer, [
+      definition('competence:ACROBATIES'),
+    ]);
     await click('Test de compétence : Acrobaties');
     await lancer();
-    expect(page.querySelector<HTMLButtonElement>('app-test-personnage button')?.disabled).toBe(
-      true,
-    );
+    expect(bouton('Lancer…').disabled).toBe(true);
     expect(tirer).toHaveBeenCalledTimes(1);
-    const fermer = [...page.querySelectorAll('app-test-personnage button')].find((e) =>
-      e.textContent?.includes('Fermer'),
-    ) as HTMLButtonElement;
-    fermer.click();
+    bouton('Fermer').click();
     await f.whenStable();
     expect(page.querySelector('app-test-personnage')).toBeNull();
     expect(resultat.observed).toBe(false);
   });
-  it('affiche une erreur récupérable', async () => {
-    const tirer = vi.fn(() => throwError(() => new Error('réseau')));
-    const { page, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+
+  it('conserve les dés après une erreur de résolution et réessaie sans relancer', async () => {
+    const tirer = vi.fn(() => of([[10]]));
+    const resoudre = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new Error('réseau')))
+      .mockReturnValueOnce(of({ total: 15, reussite: true, description: 'Réussite', details: {} }));
+    const { page, f, click, lancer, bouton } = await fiche(
+      dnd,
+      'DND_2024',
+      tirer,
+      [definition('competence:ACROBATIES')],
+      undefined,
+      resoudre,
+    );
     await click('Test de compétence : Acrobaties');
     await lancer();
-    expect(page.querySelector('[role="alert"]')?.textContent).toContain('réessayez');
-    expect(page.querySelector<HTMLButtonElement>('app-test-personnage button')?.disabled).toBe(
-      false,
-    );
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('Les dés sont conservés');
+    expect(bouton('Lancer les dés').disabled).toBe(true);
+    bouton('Réessayer la résolution').click();
+    await f.whenStable();
+    expect(tirer).toHaveBeenCalledTimes(1);
+    expect(resoudre).toHaveBeenCalledTimes(2);
+    expect(resoudre.mock.calls[0]).toEqual(resoudre.mock.calls[1]);
+    expect(page.querySelector('.resultat')?.textContent).toContain('Total : 15');
   });
 });

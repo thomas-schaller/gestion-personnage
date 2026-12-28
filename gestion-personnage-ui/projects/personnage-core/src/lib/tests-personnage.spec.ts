@@ -1,63 +1,65 @@
-import { groupesTest, resoudreTest, TestPersonnage } from './tests-personnage';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { providePersonnageHttp } from './http-adapter';
+import { PERSONNAGE_API } from './ports';
+import { TestsPersonnageApi } from './tests-personnage-api';
+import { firstValueFrom } from 'rxjs';
 
-describe('Tests de jeu', () => {
-  const dnd: TestPersonnage = { systeme: 'DND_2024', bonus: 5 };
-  const anneau: TestPersonnage = { systeme: 'THE_ONE_RING_2E', rang: 2, seuil: 14, favori: true };
-  it('applique une seule fois le bonus et compare au DD inclusivement', () => {
-    expect(resoudreTest(dnd, { mode: 'normal', difficulte: 15 }, [[10]])).toMatchObject({
-      total: 15,
+describe('Contrat des tests de personnage', () => {
+  const url = 'https://personnage.example/api/v1/character-creations/fiche/tests';
+  const demande = { version: 7, test: 'sauvegarde:FORCE', options: { mode: 'avantage' } };
+  let api: TestsPersonnageApi;
+  let http: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        ...providePersonnageHttp('https://personnage.example'),
+      ],
+    });
+    api = new TestsPersonnageApi(TestBed.inject(PERSONNAGE_API), 'fiche');
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+  it('consulte le catalogue du serveur', async () => {
+    const resultat = firstValueFrom(api.consulter());
+    const req = http.expectOne(url);
+    expect(req.request.method).toBe('GET');
+    const catalogue = {
+      version: 7,
+      tests: [{ id: 'opaque', libelle: 'Test', categorie: 'Catégorie', options: [] }],
+    };
+    req.flush(catalogue);
+    expect(await resultat).toEqual(catalogue);
+  });
+  it('transmet la demande, conserve les groupes et interprète uniquement la réponse serveur', async () => {
+    const preparation = firstValueFrom(api.preparer(demande));
+    const req = http.expectOne(url + '/prepare');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual(demande);
+    const plan = { version: 7, test: demande.test, groupes: [{ faces: 20, quantity: 2 }] };
+    req.flush(plan);
+    expect(await preparation).toEqual(plan);
+    const resolution = { demande, des: [[2, 19]] };
+    const resultat = firstValueFrom(api.resoudre(resolution));
+    const req2 = http.expectOne(url + '/resolve');
+    expect(req2.request.body).toEqual(resolution);
+    const reponse = {
+      total: 26,
       reussite: true,
-    });
+      description: 'Résultat serveur',
+      details: { bonusFiche: '7' },
+    };
+    req2.flush(reponse);
+    expect(await resultat).toEqual(reponse);
   });
-  it('ne déclare pas de réussite sans DD et ne traite pas le 20 naturel comme une réussite automatique', () => {
-    expect(resoudreTest(dnd, { mode: 'normal' }, [[20]]).reussite).toBeNull();
-    expect(resoudreTest(dnd, { mode: 'normal', difficulte: 30 }, [[20]]).reussite).toBe(false);
-    expect(resoudreTest(dnd, { mode: 'normal', difficulte: 5 }, [[1]]).reussite).toBe(true);
-  });
-  it('retient le meilleur ou le pire d20, avec un bonus négatif', () => {
-    const test = { ...dnd, bonus: -2 };
-    expect(groupesTest(test, { mode: 'avantage' })).toEqual([{ faces: 20, quantity: 2 }]);
-    expect(resoudreTest(test, { mode: 'avantage' }, [[4, 17]]).total).toBe(15);
-    expect(resoudreTest(test, { mode: 'desavantage' }, [[4, 17]]).total).toBe(2);
-  });
-  it('lance le dé du destin et les dés de maîtrise, y compris au rang zéro', () => {
-    expect(groupesTest(anneau, { mode: 'avantage' })).toEqual([
-      { faces: 12, quantity: 2 },
-      { faces: 6, quantity: 2 },
-    ]);
-    expect(groupesTest({ ...anneau, rang: 0 }, { mode: 'normal' })).toEqual([
-      { faces: 12, quantity: 1 },
-    ]);
-  });
-  it('traite Gandalf, l’Œil et les réussites supplémentaires', () => {
-    expect(
-      resoudreTest(anneau, { mode: 'avantage' }, [
-        [11, 12],
-        [6, 6],
-      ]),
-    ).toMatchObject({ deRetenu: 12, reussite: true, tengwar: 2 });
-    expect(
-      resoudreTest(anneau, { mode: 'desavantage' }, [
-        [3, 11],
-        [6, 6],
-      ]),
-    ).toMatchObject({ deRetenu: 11, total: 12, reussite: false });
-    expect(
-      resoudreTest({ ...anneau, seuil: 10 }, { mode: 'normal', melancolique: true }, [
-        [11],
-        [6, 6],
-      ]),
-    ).toMatchObject({ reussite: false });
-  });
-  it('ignore les valeurs 1 à 3 des dés de maîtrise lorsque le héros est épuisé', () => {
-    expect(resoudreTest(anneau, { mode: 'normal', epuise: true }, [[9], [3, 4]])).toMatchObject({
-      total: 13,
-      reussite: false,
-    });
-  });
-  it('refuse les résultats incomplets, les faces impossibles et les seuils invalides', () => {
-    expect(() => resoudreTest(dnd, { mode: 'normal' }, [[21]])).toThrow();
-    expect(() => resoudreTest(anneau, { mode: 'normal' }, [[10]])).toThrow();
-    expect(() => groupesTest(dnd, { mode: 'normal', difficulte: 2.5 })).toThrow();
+  it('propage les conflits sans refaire un tirage', async () => {
+    const resultat = firstValueFrom(api.resoudre({ demande, des: [[2, 19]] }));
+    http
+      .expectOne(url + '/resolve')
+      .flush({ detail: 'Version périmée' }, { status: 409, statusText: 'Conflict' });
+    await expect(resultat).rejects.toMatchObject({ status: 409 });
   });
 });
