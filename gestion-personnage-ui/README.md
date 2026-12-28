@@ -93,3 +93,23 @@ pnpm add @thomas-schaller/personnage-core@0.1.0 @thomas-schaller/personnage-ui@0
 
 Configurer les ports dans l'application hôte, selon son authentification et
 son mode d'accès au lanceur de dés. Le dépôt ne modifie pas la visibilité des packages.
+
+### Tests de jeu depuis une fiche finalisée
+
+Les boutons des bonus ouvrent un panneau de jet. Le port facultatif `TIRAGE_TEST` (de
+`personnage-core`) reçoit des groupes de dés bruts ; l’application hôte fournit son
+adaptateur au lanceur de dés. Sans ce port, la fiche reste consultable comme auparavant.
+
+- D&D 2024 : test de caractéristique, test de compétence ou jet de sauvegarde.
+  Normal, avantage ou désavantage ; degré de difficulté facultatif. Le résultat
+  utilise le bonus déjà affiché sur la fiche (maîtrise et expertise incluses pour
+  les compétences). Un 1 ou un 20 naturel ne constitue pas un échec ou une
+  réussite automatique de ces tests.
+- Anneau Unique : tests de compétences communes, rang et seuil de réussite issus
+  de la fiche. Une compétence favorite propose un jet favorisé. Les états
+  épuisé/mélancolique sont des options du jet, car la fiche initiale ne suit pas
+  encore tous les états en cours de jeu. Aucun point d'Espoir n'est dépensé.
+
+Le calcul est pur (`groupesTest`, `resoudreTest`) ; le jet ne modifie ni la
+fiche ni le journal. Les attaques, jets spéciaux, dépense d'Espoir et suivi des
+états persistants ne font pas partie de cette évolution.
