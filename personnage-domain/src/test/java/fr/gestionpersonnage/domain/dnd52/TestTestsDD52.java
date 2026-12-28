@@ -22,6 +22,13 @@ class TestTestsDD52 {
         assertEquals(4, resultat.total());
         assertNull(resultat.reussite());
     }
+    @Test void catalogueProposeLesDdEtLeBonusAvance() {
+        var dd = definition.options().get(1);
+        assertEquals(List.of("5", "10", "15", "20", "25", "30"), dd.choix().stream().map(c -> c.valeur()).toList());
+        assertNull(dd.defaut());
+        assertTrue(definition.options().get(2).avancee());
+        assertTrue(TestsDD52.preparer(0, definition, Map.of("difficulte", "0")).resoudre(List.of(List.of(1))).reussite());
+    }
     @Test void refuseOptionsEtDesInvalides() {
         assertThrows(ViolationRegles.class, () -> TestsDD52.preparer(2, definition, Map.of("mode","inconnu")));
         assertThrows(ViolationRegles.class, () -> TestsDD52.preparer(2, definition, Map.of("bonusFiche","100")));

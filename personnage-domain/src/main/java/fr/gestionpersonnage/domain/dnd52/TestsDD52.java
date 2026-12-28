@@ -20,8 +20,11 @@ public final class TestsDD52 {
         return new DefinitionTest(id, libelle, categorie, List.of(
                 selection("mode", "Mode", "normal", new Choix("normal", "Normal"),
                         new Choix("avantage", "Avantage"), new Choix("desavantage", "Désavantage")),
-                entier("difficulte", "Degré de difficulté (facultatif)", null, 0, 1000),
-                entier("modificateur", "Modificateur circonstanciel", 0, -1000, 1000)));
+                entier("difficulte", "Degré de difficulté (DD)", null, 0, 1000).avecChoix(
+                        new Choix("5", "5 — Très facile"), new Choix("10", "10 — Facile"),
+                        new Choix("15", "15 — Moyenne"), new Choix("20", "20 — Difficile"),
+                        new Choix("25", "25 — Très difficile"), new Choix("30", "30 — Presque impossible")),
+                entier("modificateur", "Bonus ou malus supplémentaire", 0, -1000, 1000).avanceeOption()));
     }
     public static TestPrepare preparer(FichePersonnageDD52 fiche, String id, Map<String,String> options) {
         var definition = disponibles(fiche).stream().filter(t -> t.id().equals(id)).findFirst();
