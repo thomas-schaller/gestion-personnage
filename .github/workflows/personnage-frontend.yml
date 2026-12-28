@@ -1,13 +1,8 @@
 name: Personnage frontend
 on:
   push:
-    paths:
-      - 'gestion-personnage-ui/**'
-      - '.github/workflows/personnage-frontend.yml'
+    branches: [main]
   pull_request:
-    paths:
-      - 'gestion-personnage-ui/**'
-      - '.github/workflows/personnage-frontend.yml'
 permissions:
   contents: read
   packages: read
@@ -20,17 +15,37 @@ jobs:
         working-directory: gestion-personnage-ui
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect frontend changes
+        id: changes
+        working-directory: .
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          bash scripts/ci-changes.sh gestion-personnage-ui/ .github/workflows/personnage-frontend.yml .github/workflows/personnage-packages.yml scripts/ci-changes.sh
+      - name: Explain skipped checks
+        if: steps.changes.outputs.required == 'false'
+        working-directory: .
+        run: echo "No relevant frontend changes; check is not required."
       - uses: actions/setup-node@v7
+        if: steps.changes.outputs.required == 'true'
         with:
           node-version-file: gestion-personnage-ui/.nvmrc
           package-manager-cache: false
           registry-url: https://npm.pkg.github.com
           scope: '@thomas-schaller'
       - uses: pnpm/action-setup@v6
+        if: steps.changes.outputs.required == 'true'
         with:
           version: 11.25.0
       - run: pnpm install --frozen-lockfile
+        if: steps.changes.outputs.required == 'true'
         env:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
       - run: pnpm check
+        if: steps.changes.outputs.required == 'true'
       - run: node tools/publish-packages.mjs --dry-run
+        if: steps.changes.outputs.required == 'true'
