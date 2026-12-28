@@ -85,6 +85,18 @@ class TestFinalisationAnneauUniqueApi {
                 .andExpect(jsonPath("$.version").value(version + 1))
                 .andExpect(jsonPath("$.links.sheet.href").value("/api/v1/one-ring/character-sheets/"+id))
                 .andExpect(jsonPath("$.actions").isEmpty());
+        String routeTests = "/api/v1/character-creations/" + id + "/tests";
+        mvc.perform(get(routeTests)).andExpect(status().isOk()).andExpect(jsonPath("$.tests.length()").value(18))
+                .andExpect(jsonPath("$.version").value(version + 1));
+        var demande = Map.of("version", version + 1, "test", "competence:DISCRETION", "options", Map.of());
+        var plan = mvc.perform(post(routeTests + "/prepare").contentType("application/json").content(json.writeValueAsString(demande)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groupes[0].faces").value(12)).andExpect(jsonPath("$.groupes[0].quantity").value(2)).andReturn();
+        var groupes = json.readTree(plan.getResponse().getContentAsByteArray()).get("groupes");
+        var des = new ArrayList<List<Integer>>();
+        des.add(List.of(11,12));
+        if (groupes.size() == 2) des.add(Collections.nCopies(groupes.get(1).get("quantity").asInt(),6));
+        mvc.perform(post(routeTests + "/resolve").contentType("application/json").content(json.writeValueAsString(Map.of("demande",demande,"des",des))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reussite").value(true)).andExpect(jsonPath("$.details.exploitRetenu").value("12"));
         mvc.perform(put("/api/v1/character-creations/" + id + "/identity").contentType("application/json")
                 .content(json.writeValueAsString(Map.of("version", version + 1, "name", "Autre")))).andExpect(status().isUnprocessableContent());
         mvc.perform(post("/api/v1/character-creations/" + id + "/one-ring/finalize").contentType("application/json")

@@ -59,4 +59,8 @@ public class ConfigurationCreationsPersonnages {
     @Bean fr.gestionpersonnage.application.dd52.ServiceFichesDD52 fichesDD52(GestionCreationsPersonnages creations, fr.gestionpersonnage.application.dd52.DepotFichesCreeesDD52 fiches, Clock clock) {
         return new fr.gestionpersonnage.application.dd52.ServiceFichesDD52(creations, fiches, clock);
     }
+    @Bean fr.gestionpersonnage.application.test.ServiceTestsPersonnages testsPersonnages(GestionCreationsPersonnages creations,
+            fr.gestionpersonnage.application.dd52.ServiceFichesDD52 dnd, ServiceFichesAnneauUnique anneau) {
+        return new fr.gestionpersonnage.application.test.ServiceTestsPersonnages(creations, dnd, anneau);
+    }
 }
