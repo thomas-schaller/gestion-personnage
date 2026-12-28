@@ -1,6 +1,13 @@
-import { Component, computed, inject, input, linkedSignal } from '@angular/core';
-import { libelleChamp } from './gestion-personnage-api';
-import { TestPersonnage, TIRAGE_TEST } from '@thomas-schaller/personnage-core';
+import { Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { libelleChamp, messageErreur } from './gestion-personnage-api';
+import {
+  CatalogueTestsPersonnage,
+  DefinitionTest,
+  PERSONNAGE_API,
+  TestsPersonnageApi,
+  TIRAGE_TEST,
+} from '@thomas-schaller/personnage-core';
+import { defer, take } from 'rxjs';
 import { TestPersonnagePanel } from './test-personnage';
 import { ValeurFiche } from './valeur-fiche';
 
@@ -55,6 +62,10 @@ const ANNEAU = [
             <span>★ Expertise</span>
           </p>
         }
+        @if (erreurCatalogue()) {
+          <p role="alert">{{ erreurCatalogue() }}</p>
+          <button type="button" (click)="rechargerTests()">Recharger les tests</button>
+        }
         <div class="caracteristiques">
           @for (groupe of groupes(); track groupe[0]) {
             <section class="caracteristique">
@@ -62,7 +73,7 @@ const ANNEAU = [
               <div class="score">
                 <strong>{{ texte(scores()[groupe[0]]) }}</strong>
                 @if (dnd()) {
-                  @if (port && testCaracteristique(groupe[0]); as test) {
+                  @if (definitionTest('caracteristique:' + groupe[0]); as test) {
                     <button
                       class="bouton-jet"
                       type="button"
@@ -93,7 +104,7 @@ const ANNEAU = [
                       "
                       >{{ sauvegardesMaitrisees().has(groupe[0]) ? '●' : '○' }}</span
                     >
-                    @if (port && testDnd(sauvegardes()[groupe[0]]); as test) {
+                    @if (definitionTest('sauvegarde:' + groupe[0]); as test) {
                       <button
                         class="bouton-jet"
                         type="button"
@@ -150,7 +161,7 @@ const ANNEAU = [
                       }
                     </dt>
                     <dd>
-                      @if (port && testCompetence(groupe[0], competence); as test) {
+                      @if (definitionTest('competence:' + competence); as test) {
                         <button
                           class="bouton-jet"
                           type="button"
@@ -183,6 +194,8 @@ const ANNEAU = [
                 @if (jet.groupe === groupe[0]) {
                   @for (actif of [jet]; track actif.id) {
                     <app-test-personnage
+                      [creationId]="referenceId()!"
+                      [version]="catalogue()!.version"
                       [test]="actif.test"
                       [label]="actif.label"
                       (fermer)="selection.set(null)"
@@ -264,42 +277,54 @@ const ANNEAU = [
   `,
 })
 export class FicheFinalisee {
-  readonly port = inject(TIRAGE_TEST, { optional: true });
+  readonly referenceId = input<string | null>(null);
+  private readonly port = inject(TIRAGE_TEST, { optional: true });
+  private readonly api = inject(PERSONNAGE_API, { optional: true });
+  private readonly actualisation = signal(0);
+  readonly catalogue = signal<CatalogueTestsPersonnage | null>(null);
+  readonly erreurCatalogue = signal('');
   readonly selection = linkedSignal<{
     groupe: string;
     id: string;
     label: string;
-    test: TestPersonnage;
+    test: DefinitionTest;
   } | null>(() => {
     this.value();
     this.systeme();
+    this.referenceId();
+    this.catalogue();
     return null;
   });
-  ouvrirTest(groupe: string, id: string, label: string, test: TestPersonnage) {
+
+  constructor() {
+    effect((onCleanup) => {
+      const id = this.referenceId();
+      this.value();
+      this.actualisation();
+      this.catalogue.set(null);
+      this.erreurCatalogue.set('');
+      if (!id || !this.port || !this.api) return;
+      const api = new TestsPersonnageApi(this.api, id);
+      const abonnement = defer(() => api.consulter())
+        .pipe(take(1))
+        .subscribe({
+          next: (catalogue) => this.catalogue.set(catalogue),
+          error: (e: unknown) => this.erreurCatalogue.set(messageErreur(e)),
+        });
+      onCleanup(() => abonnement.unsubscribe());
+    });
+  }
+
+  rechargerTests() {
+    this.actualisation.update((n) => n + 1);
+  }
+
+  definitionTest(id: string): DefinitionTest | undefined {
+    return this.catalogue()?.tests.find((test) => test.id === id);
+  }
+
+  ouvrirTest(groupe: string, id: string, label: string, test: DefinitionTest) {
     this.selection.set({ groupe, id, label, test });
-  }
-  testDnd(bonus: unknown): TestPersonnage | null {
-    return typeof bonus === 'number' && Number.isSafeInteger(bonus)
-      ? { systeme: 'DND_2024', bonus }
-      : null;
-  }
-  testCaracteristique(caracteristique: string): TestPersonnage | null {
-    const score = this.scores()[caracteristique];
-    return this.testDnd(typeof score === 'number' ? Math.floor((score - 10) / 2) : null);
-  }
-  testCompetence(groupe: string, competence: string): TestPersonnage | null {
-    const valeur = this.competences()[competence];
-    if (this.dnd()) return this.testDnd(valeur);
-    const rang = Number(this.rang(valeur));
-    const seuil = this.seuils()[groupe];
-    return Number.isInteger(rang) &&
-      rang >= 0 &&
-      rang <= 6 &&
-      typeof seuil === 'number' &&
-      Number.isSafeInteger(seuil) &&
-      seuil > 0
-      ? { systeme: 'THE_ONE_RING_2E', rang, seuil, favori: this.favorites().includes(competence) }
-      : null;
   }
   value = input.required<unknown>();
   systeme = input.required<string>();

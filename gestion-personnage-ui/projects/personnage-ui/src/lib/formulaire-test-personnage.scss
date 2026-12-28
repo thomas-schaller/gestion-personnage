@@ -1,0 +1,21 @@
+@use 'common';
+
+form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+input[type='number'] {
+  width: 5rem;
+}
+
+button {
+  justify-self: start;
+}

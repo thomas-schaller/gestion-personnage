@@ -98,7 +98,12 @@ import {
           proposée par le gestionnaire.
         </p>
         @if (fiche(); as fiche) {
-          <app-fiche-finalisee [value]="fiche" [systeme]="creation.system" [labels]="libelles()">
+          <app-fiche-finalisee
+            [value]="fiche"
+            [systeme]="creation.system"
+            [labels]="libelles()"
+            [referenceId]="creation.id"
+          >
             <div inventaire-complement><ng-content select="[inventaire-complement]" /></div>
           </app-fiche-finalisee>
         }
