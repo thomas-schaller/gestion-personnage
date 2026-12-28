@@ -12,6 +12,7 @@ export interface OptionTest {
   minimum: number | null;
   maximum: number | null;
   choix: ChoixOptionTest[];
+  avancee?: boolean;
 }
 
 export interface DefinitionTest {

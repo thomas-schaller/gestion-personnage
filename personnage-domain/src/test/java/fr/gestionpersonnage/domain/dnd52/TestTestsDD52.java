@@ -17,10 +17,19 @@ class TestTestsDD52 {
     @Test void naturelNeGarantitPasLeSuccesEtDdFacultatif() {
         var plan = TestsDD52.preparer(-1, definition, Map.of("difficulte","20"));
         assertFalse(plan.resoudre(List.of(List.of(20))).reussite());
-        var sansDD = TestsDD52.preparer(3, definition, Map.of("mode","desavantage"));
+        var sansDD = TestsDD52.preparer(3, definition, Map.of("mode","desavantage","difficulte","none"));
         var resultat = sansDD.resoudre(List.of(List.of(20,1)));
         assertEquals(4, resultat.total());
         assertNull(resultat.reussite());
+    }
+    @Test void catalogueProposeLesDdEtLeBonusAvance() {
+        var dd = definition.options().get(1);
+        assertEquals(List.of("5", "10", "15", "20", "25", "30"), dd.choix().stream().map(c -> c.valeur()).toList());
+        assertEquals("15", dd.defaut());
+        assertFalse(TestsDD52.preparer(0, definition, Map.of()).resoudre(List.of(List.of(14))).reussite());
+        assertTrue(TestsDD52.preparer(0, definition, Map.of()).resoudre(List.of(List.of(15))).reussite());
+        assertTrue(definition.options().get(2).avancee());
+        assertTrue(TestsDD52.preparer(0, definition, Map.of("difficulte", "0")).resoudre(List.of(List.of(1))).reussite());
     }
     @Test void refuseOptionsEtDesInvalides() {
         assertThrows(ViolationRegles.class, () -> TestsDD52.preparer(2, definition, Map.of("mode","inconnu")));

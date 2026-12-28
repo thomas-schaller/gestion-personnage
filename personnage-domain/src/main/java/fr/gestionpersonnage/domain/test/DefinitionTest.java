@@ -9,7 +9,16 @@ public record DefinitionTest(String id, String libelle, String categorie, List<O
     public DefinitionTest { options = List.copyOf(options); }
     public record Choix(String valeur, String libelle) {}
     public record Option(String id, String libelle, String type, String defaut,
-                         Integer minimum, Integer maximum, List<Choix> choix) {
+                         Integer minimum, Integer maximum, List<Choix> choix, boolean avancee) {
+        public Option(String id, String libelle, String type, String defaut, Integer minimum, Integer maximum, List<Choix> choix) {
+            this(id, libelle, type, defaut, minimum, maximum, choix, false);
+        }
+        public Option avecChoix(Choix... choix) {
+            return new Option(id, libelle, type, defaut, minimum, maximum, List.of(choix), avancee);
+        }
+        public Option avanceeOption() {
+            return new Option(id, libelle, type, defaut, minimum, maximum, choix, true);
+        }
         public Option { choix = List.copyOf(choix); }
         public static Option entier(String id, String libelle, Integer defaut, int min, int max) {
             return new Option(id, libelle, "integer", defaut == null ? null : defaut.toString(), min, max, List.of());
@@ -25,6 +34,7 @@ public record DefinitionTest(String id, String libelle, String categorie, List<O
             if (valeur == null) return null;
             switch (type) {
                 case "integer" -> {
+                    if ("none".equals(valeur) && !choix.isEmpty()) return valeur;
                     int entier;
                     try { entier = Integer.parseInt(valeur); }
                     catch (NumberFormatException e) { throw new fr.gestionpersonnage.domain.ViolationRegles("Entier invalide : " + id); }
