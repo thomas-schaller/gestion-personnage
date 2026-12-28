@@ -127,6 +127,38 @@ class TestFinalisationDD52Api {
                 .andExpect(status().isConflict());
         mvc.perform(get("/api/v1/dnd/character-sheets/"+UUID.randomUUID())).andExpect(status().isNotFound());
     }
+    @Test void prepareEtInterpreteSansRelancerNiModifierLaFiche() throws Exception {
+        var c = complete();
+        String id = c.get("id").asText();
+        long version = c.get("version").asLong();
+        String route = "/api/v1/character-creations/" + id + "/tests";
+        mvc.perform(get(route)).andExpect(status().isUnprocessableContent());
+        var resultat = mvc.perform(post("/api/v1/character-creations/" + id + "/dnd/finalize")
+                .contentType("application/json").content(json.writeValueAsString(Map.of("version",version))))
+                .andExpect(status().isCreated()).andReturn();
+        var fiche = json.readTree(resultat.getResponse().getContentAsByteArray());
+        mvc.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(version + 1))
+                .andExpect(jsonPath("$.tests.length()").value(30));
+        for (String test : List.of("caracteristique:FORCE", "competence:ACROBATIES", "sauvegarde:FORCE")) {
+            int bonus = switch (test) {
+                case "caracteristique:FORCE" -> Math.floorDiv(fiche.at("/caracteristiques/FORCE").asInt() - 10, 2);
+                case "competence:ACROBATIES" -> fiche.at("/bonusCompetences/ACROBATIES").asInt();
+                default -> fiche.at("/jetsSauvegarde/FORCE").asInt();
+            };
+            var demande = Map.of("version",version + 1,"test",test,"options",Map.of("mode","avantage","difficulte","15"));
+            mvc.perform(post(route + "/prepare").contentType("application/json").content(json.writeValueAsString(demande)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.groupes[0].faces").value(20)).andExpect(jsonPath("$.groupes[0].quantity").value(2));
+            var resolution = Map.of("demande",demande,"des",List.of(List.of(3,14)));
+            mvc.perform(post(route + "/resolve").contentType("application/json").content(json.writeValueAsString(resolution)))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(14 + bonus));
+            mvc.perform(post(route + "/resolve").contentType("application/json").content(json.writeValueAsString(Map.of("demande",demande,"des",List.of(List.of(3,21))))))
+                    .andExpect(status().isUnprocessableContent());
+        }
+        mvc.perform(post(route + "/prepare").contentType("application/json").content(json.writeValueAsString(Map.of("version",version,"test","sauvegarde:FORCE","options",Map.of()))))
+                .andExpect(status().isConflict());
+        var relue = mvc.perform(get("/api/v1/dnd/character-sheets/" + id)).andExpect(status().isOk()).andReturn();
+        assertThat(json.readTree(relue.getResponse().getContentAsByteArray())).isEqualTo(fiche);
+    }
     @Test void annuleLaClotureSiLInsertionDeLaFicheEchoue() throws Exception {
         var c = complete(); UUID id = UUID.fromString(c.get("id").asText()); long version = c.get("version").asLong();
         var domaine = (CreationPersonnageDD52) creations.findById(id).orElseThrow();

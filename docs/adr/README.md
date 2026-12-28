@@ -39,6 +39,8 @@ précise ce qui existe effectivement dans le projet.
 
 - [0025 — Composants Angular réutilisables de gestion des personnages](0025-composants-angular-reutilisables.md) — Proposé.
 
+- [0026 — Centraliser la résolution des tests de personnage](0026-resolution-centralisee-des-tests.md) — Accepté.
+
 ## Rédiger un ADR
 
 1. Copier le [modèle](template.md) dans un fichier `NNNN-titre-court.md`, avec le
