@@ -46,9 +46,7 @@ import type { DefinitionTest, DemandeTestPersonnage, OptionTest } from '@thomas-
                 [disabled]="disabled()"
                 (change)="modifierChoix(option.id, $any($event.target).value)"
               >
-                <option value="none" [selected]="choixEntier(option) === 'none'">
-                  Sans seuil
-                </option>
+                <option value="none" [selected]="choixEntier(option) === 'none'">Sans seuil</option>
                 @for (choix of option.choix; track choix.valeur) {
                   <option [value]="choix.valeur" [selected]="choixEntier(option) === choix.valeur">
                     {{ choix.libelle }}
