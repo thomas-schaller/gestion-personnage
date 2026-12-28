@@ -1,6 +1,10 @@
 import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import type { DefinitionTest, DemandeTestPersonnage, OptionTest } from '@thomas-schaller/personnage-core';
+import type {
+  DefinitionTest,
+  DemandeTestPersonnage,
+  OptionTest,
+} from '@thomas-schaller/personnage-core';
 
 /** Présente la définition publiée sans connaître le système de règles ni le lanceur. */
 @Component({

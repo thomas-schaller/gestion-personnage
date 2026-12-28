@@ -47,10 +47,5 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
       - run: pnpm check
         if: steps.changes.outputs.required == 'true'
-      - name: Show formatting differences on failure
-        if: failure() && steps.changes.outputs.required == 'true'
-        run: |
-          pnpm exec prettier --write projects/personnage-ui/src/lib/formulaire-test-personnage.ts
-          git diff -- projects/personnage-ui/src/lib/formulaire-test-personnage.ts
       - run: node tools/publish-packages.mjs --dry-run
         if: steps.changes.outputs.required == 'true'
