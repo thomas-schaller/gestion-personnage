@@ -3,28 +3,33 @@ import { DICE_ROLLER } from '@thomas-schaller/dice-angular';
 import { DiceError, type DiceRollerPort } from '@thomas-schaller/dice-contracts';
 import {
   TIRAGE_CARACTERISTIQUES,
+  TIRAGE_TEST,
+  type TirageTestPort,
+  type GroupeDesTest,
   type TirageCaracteristiquesPort,
 } from '@thomas-schaller/personnage-core';
 import { Observable } from 'rxjs';
 
-export class TirageDiceAdapter implements TirageCaracteristiquesPort {
+export class TirageDiceAdapter implements TirageCaracteristiquesPort, TirageTestPort {
   constructor(private readonly dice: DiceRollerPort) {}
 
   tirerCaracteristiques(): Observable<number[][]> {
+    return this.tirerTest(Array.from({ length: 6 }, () => ({ faces: 6, quantity: 4 })));
+  }
+
+  tirerTest(groupes: GroupeDesTest[]): Observable<number[][]> {
     return new Observable((subscriber) => {
       const controller = new AbortController();
       this.dice
-        .roll(
-          { groups: Array.from({ length: 6 }, () => ({ faces: 6, quantity: 4, modifier: 0 })) },
-          controller.signal,
-        )
+        .roll({ groups: groupes.map((g) => ({ ...g, modifier: 0 })) }, controller.signal)
         .then((result) => {
           if (
-            result.groups.length !== 6 ||
+            result.groups.length !== groupes.length ||
             result.groups.some(
-              (g) =>
-                g.faces !== 6 ||
-                g.values.length !== 4 ||
+              (g, i) =>
+                g.faces !== groupes[i].faces ||
+                g.values.length !== groupes[i].quantity ||
+                g.values.some((v) => !Number.isInteger(v) || v < 1 || v > g.faces) ||
                 g.modifier !== 0 ||
                 g.values.reduce((sum, value) => sum + value, 0) !== g.total,
             ) ||
@@ -52,6 +57,13 @@ export class TirageDiceAdapter implements TirageCaracteristiquesPort {
 export function provideTirageDice(): Provider {
   return {
     provide: TIRAGE_CARACTERISTIQUES,
+    useFactory: () => new TirageDiceAdapter(inject(DICE_ROLLER)),
+  };
+}
+
+export function provideTirageTest(): Provider {
+  return {
+    provide: TIRAGE_TEST,
     useFactory: () => new TirageDiceAdapter(inject(DICE_ROLLER)),
   };
 }

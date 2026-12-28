@@ -2,9 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideHttpDiceRoller } from '@thomas-schaller/dice-adapter-http';
-import { TIRAGE_CARACTERISTIQUES } from '@thomas-schaller/personnage-core';
+import { TIRAGE_CARACTERISTIQUES, TIRAGE_TEST } from '@thomas-schaller/personnage-core';
 import { firstValueFrom } from 'rxjs';
-import { provideTirageDice } from './tirage-dice';
+import { provideTirageDice, provideTirageTest } from './tirage-dice';
 
 const des = [
   [6, 6, 6, 1],
@@ -31,6 +31,7 @@ describe('Adaptateur dice-app', () => {
         provideHttpClientTesting(),
         provideHttpDiceRoller('/api/v1'),
         provideTirageDice(),
+        provideTirageTest(),
       ],
     });
     http = TestBed.inject(HttpTestingController);
@@ -71,5 +72,41 @@ describe('Adaptateur dice-app', () => {
     const request = http.expectOne('/api/v1/rolls');
     subscription.unsubscribe();
     expect(request.cancelled).toBe(true);
+  });
+});
+
+describe('Adaptateur des tests de jeu', () => {
+  it('demande au lanceur les groupes et conserve les valeurs brutes', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideHttpDiceRoller('/api/v1'),
+        provideTirageTest(),
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const result = firstValueFrom(
+      TestBed.inject(TIRAGE_TEST).tirerTest([
+        { faces: 12, quantity: 2 },
+        { faces: 6, quantity: 1 },
+      ]),
+    );
+    const request = http.expectOne('/api/v1/rolls');
+    expect(request.request.body).toEqual({
+      groups: [
+        { faces: 12, quantity: 2, modifier: 0 },
+        { faces: 6, quantity: 1, modifier: 0 },
+      ],
+    });
+    request.flush({
+      groups: [
+        { faces: 12, values: [11, 12], modifier: 0, total: 23 },
+        { faces: 6, values: [6], modifier: 0, total: 6 },
+      ],
+      total: 29,
+    });
+    expect(await result).toEqual([[11, 12], [6]]);
+    http.verify();
   });
 });

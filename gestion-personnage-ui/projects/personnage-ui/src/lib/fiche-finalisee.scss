@@ -139,3 +139,10 @@ h4 {
 .item-rubrique + .item-rubrique {
   margin-top: 0.25rem;
 }
+
+.bouton-jet {
+  min-height: 1.65rem;
+  padding: 0.08rem 0.3rem;
+  font-size: inherit;
+  white-space: nowrap;
+}
