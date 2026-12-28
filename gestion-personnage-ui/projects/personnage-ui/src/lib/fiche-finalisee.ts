@@ -1,5 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 import { libelleChamp } from './gestion-personnage-api';
+import { TestPersonnage, TIRAGE_TEST } from '@thomas-schaller/personnage-core';
+import { TestPersonnagePanel } from './test-personnage';
 import { ValeurFiche } from './valeur-fiche';
 
 const objet = (v: unknown): Record<string, unknown> =>
@@ -22,7 +24,7 @@ const ANNEAU = [
 
 @Component({
   selector: 'app-fiche-finalisee',
-  imports: [ValeurFiche],
+  imports: [ValeurFiche, TestPersonnagePanel],
   styleUrl: './fiche-finalisee.scss',
   template: `
     @if (systeme() === 'DND_2024' || systeme() === 'THE_ONE_RING_2E') {
@@ -60,7 +62,25 @@ const ANNEAU = [
               <div class="score">
                 <strong>{{ texte(scores()[groupe[0]]) }}</strong>
                 @if (dnd()) {
-                  <span>Mod. {{ modificateur(scores()[groupe[0]]) }}</span>
+                  @if (port && testCaracteristique(groupe[0]); as test) {
+                    <button
+                      class="bouton-jet"
+                      type="button"
+                      [attr.aria-label]="'Test de caractéristique : ' + libelle(groupe[0])"
+                      (click)="
+                        ouvrirTest(
+                          groupe[0],
+                          'caracteristique',
+                          'Test de ' + libelle(groupe[0]),
+                          test
+                        )
+                      "
+                    >
+                      Mod. {{ modificateur(scores()[groupe[0]]) }}
+                    </button>
+                  } @else {
+                    <span>Mod. {{ modificateur(scores()[groupe[0]]) }}</span>
+                  }
                   <span
                     class="sauvegarde"
                     [class.competence-maitrisee]="sauvegardesMaitrisees().has(groupe[0])"
@@ -73,7 +93,25 @@ const ANNEAU = [
                       "
                       >{{ sauvegardesMaitrisees().has(groupe[0]) ? '●' : '○' }}</span
                     >
-                    JS {{ signe(sauvegardes()[groupe[0]]) }}
+                    @if (port && testDnd(sauvegardes()[groupe[0]]); as test) {
+                      <button
+                        class="bouton-jet"
+                        type="button"
+                        [attr.aria-label]="'Jet de sauvegarde : ' + libelle(groupe[0])"
+                        (click)="
+                          ouvrirTest(
+                            groupe[0],
+                            'sauvegarde',
+                            'Sauvegarde de ' + libelle(groupe[0]),
+                            test
+                          )
+                        "
+                      >
+                        JS {{ signe(sauvegardes()[groupe[0]]) }}
+                      </button>
+                    } @else {
+                      JS {{ signe(sauvegardes()[groupe[0]]) }}
+                    }
                   </span>
                 } @else {
                   <span>SR {{ texte(seuils()[groupe[0]]) }}</span>
@@ -112,13 +150,46 @@ const ANNEAU = [
                       }
                     </dt>
                     <dd>
-                      {{
-                        dnd() ? signe(competences()[competence]) : rang(competences()[competence])
-                      }}
+                      @if (port && testCompetence(groupe[0], competence); as test) {
+                        <button
+                          class="bouton-jet"
+                          type="button"
+                          [attr.aria-label]="'Test de compétence : ' + libelle(competence)"
+                          (click)="
+                            ouvrirTest(
+                              groupe[0],
+                              competence,
+                              'Test de ' + libelle(competence),
+                              test
+                            )
+                          "
+                        >
+                          {{
+                            dnd()
+                              ? signe(competences()[competence])
+                              : rang(competences()[competence])
+                          }}
+                        </button>
+                      } @else {
+                        {{
+                          dnd() ? signe(competences()[competence]) : rang(competences()[competence])
+                        }}
+                      }
                     </dd>
                   </div>
                 }
               </dl>
+              @if (selection(); as jet) {
+                @if (jet.groupe === groupe[0]) {
+                  @for (actif of [jet]; track actif.id) {
+                    <app-test-personnage
+                      [test]="actif.test"
+                      [label]="actif.label"
+                      (fermer)="selection.set(null)"
+                    />
+                  }
+                }
+              }
             </section>
           }
         </div>
@@ -193,6 +264,43 @@ const ANNEAU = [
   `,
 })
 export class FicheFinalisee {
+  readonly port = inject(TIRAGE_TEST, { optional: true });
+  readonly selection = linkedSignal<{
+    groupe: string;
+    id: string;
+    label: string;
+    test: TestPersonnage;
+  } | null>(() => {
+    this.value();
+    this.systeme();
+    return null;
+  });
+  ouvrirTest(groupe: string, id: string, label: string, test: TestPersonnage) {
+    this.selection.set({ groupe, id, label, test });
+  }
+  testDnd(bonus: unknown): TestPersonnage | null {
+    return typeof bonus === 'number' && Number.isSafeInteger(bonus)
+      ? { systeme: 'DND_2024', bonus }
+      : null;
+  }
+  testCaracteristique(caracteristique: string): TestPersonnage | null {
+    const score = this.scores()[caracteristique];
+    return this.testDnd(typeof score === 'number' ? Math.floor((score - 10) / 2) : null);
+  }
+  testCompetence(groupe: string, competence: string): TestPersonnage | null {
+    const valeur = this.competences()[competence];
+    if (this.dnd()) return this.testDnd(valeur);
+    const rang = Number(this.rang(valeur));
+    const seuil = this.seuils()[groupe];
+    return Number.isInteger(rang) &&
+      rang >= 0 &&
+      rang <= 6 &&
+      typeof seuil === 'number' &&
+      Number.isSafeInteger(seuil) &&
+      seuil > 0
+      ? { systeme: 'THE_ONE_RING_2E', rang, seuil, favori: this.favorites().includes(competence) }
+      : null;
+  }
   value = input.required<unknown>();
   systeme = input.required<string>();
   labels = input<Record<string, string>>({});
