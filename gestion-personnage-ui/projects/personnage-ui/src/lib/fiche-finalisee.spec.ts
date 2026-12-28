@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { TIRAGE_TEST } from '@thomas-schaller/personnage-core';
+import { of, Subject, throwError } from 'rxjs';
 import { FicheFinalisee } from './fiche-finalisee';
 
 describe('Fiche finalisée compacte', () => {
@@ -105,5 +107,104 @@ describe('Fiche finalisée compacte', () => {
     expect(page.querySelector('.caracteristique .competences dd')?.textContent?.trim()).toBe('4');
     expect(page.querySelector('.statistiques')?.textContent).toContain('20 / 24');
     expect(page.querySelector('.rubriques .competences')?.textContent).toContain('Haches');
+  });
+});
+
+describe('Jets depuis une fiche finalisée', () => {
+  const dnd = {
+    caracteristiques: { DEXTERITE: 16 },
+    bonusCompetences: { ACROBATIES: 7 },
+    jetsSauvegarde: { DEXTERITE: 5 },
+  };
+  async function fiche(value: unknown, systeme: string, tirerTest: ReturnType<typeof vi.fn>) {
+    TestBed.configureTestingModule({
+      providers: [{ provide: TIRAGE_TEST, useValue: { tirerTest } }],
+    });
+    const f = TestBed.createComponent(FicheFinalisee);
+    f.componentRef.setInput('systeme', systeme);
+    f.componentRef.setInput('value', value);
+    await f.whenStable();
+    const page = f.nativeElement as HTMLElement;
+    return {
+      f,
+      page,
+      click: async (nom: string) => {
+        page.querySelector<HTMLButtonElement>('[aria-label="' + nom + '"]')!.click();
+        await f.whenStable();
+      },
+      lancer: async () => {
+        const btn = [...page.querySelectorAll('app-test-personnage button')].find((e) =>
+          e.textContent?.includes('Lancer les dés'),
+        ) as HTMLButtonElement;
+        btn.click();
+        await f.whenStable();
+      },
+    };
+  }
+  it.each([
+    ['Test de caractéristique : Dextérité', 13],
+    ['Test de compétence : Acrobaties', 17],
+    ['Jet de sauvegarde : Dextérité', 15],
+  ])('utilise le bon modificateur : %s', async (nom, total) => {
+    const tirer = vi.fn(() => of([[10]]));
+    const { page, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+    await click(nom);
+    await lancer();
+    expect(tirer).toHaveBeenCalledWith([{ faces: 20, quantity: 1 }]);
+    expect(page.querySelector('.resultat')?.textContent).toContain('Total : ' + total);
+    expect(page.querySelector('.resultat')?.textContent).not.toContain('Réussite');
+  });
+  it('propose automatiquement le jet favorisé de l’Anneau Unique et affiche les symboles', async () => {
+    const tirer = vi.fn(() =>
+      of([
+        [11, 12],
+        [6, 3],
+      ]),
+    );
+    const { page, click, lancer } = await fiche(
+      {
+        seuilsReussite: { corps: 14 },
+        competences: { PRESENCE: 'APPRENTI' },
+        favorites: ['PRESENCE'],
+      },
+      'THE_ONE_RING_2E',
+      tirer,
+    );
+    await click('Test de compétence : Presence');
+    await lancer();
+    expect(tirer).toHaveBeenCalledWith([
+      { faces: 12, quantity: 2 },
+      { faces: 6, quantity: 2 },
+    ]);
+    expect(page.querySelector('.resultat')?.textContent).toContain('Gandalf');
+    expect(page.querySelector('.resultat')?.textContent).toContain('Réussite');
+  });
+  it('empêche les doubles lancers en cours et permet de fermer un test', async () => {
+    const resultat = new Subject<number[][]>();
+    const tirer = vi.fn(() => resultat);
+    const { page, f, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+    await click('Test de compétence : Acrobaties');
+    await lancer();
+    expect(page.querySelector<HTMLButtonElement>('app-test-personnage button')?.disabled).toBe(
+      true,
+    );
+    expect(tirer).toHaveBeenCalledTimes(1);
+    const fermer = [...page.querySelectorAll('app-test-personnage button')].find((e) =>
+      e.textContent?.includes('Fermer'),
+    ) as HTMLButtonElement;
+    fermer.click();
+    await f.whenStable();
+    expect(page.querySelector('app-test-personnage')).toBeNull();
+    expect(resultat.observed).toBe(false);
+  });
+  it('affiche une erreur récupérable', async () => {
+    const tirer = vi.fn(() => throwError(() => new Error('réseau')));
+    const { page, click, lancer } = await fiche(dnd, 'DND_2024', tirer);
+    await click('Test de compétence : Acrobaties');
+    await lancer();
+    expect(page.querySelector('[role="alert"]')?.textContent).toContain('réessayez');
+    expect(page.querySelector<HTMLButtonElement>('app-test-personnage button')?.disabled).toBe(
+      false,
+    );
   });
 });
