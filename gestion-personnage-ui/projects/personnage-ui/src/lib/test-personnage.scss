@@ -1,0 +1,38 @@
+@use 'common';
+
+.test {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+  padding: 0.6rem;
+  border: 1px solid var(--personnage-primary, #385c91);
+  border-radius: 0.4rem;
+}
+
+label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+input[type='number'] {
+  width: 4.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.resultat {
+  padding: 0.45rem;
+  background: var(--personnage-subtle, #f3f4f6);
+  border-radius: 0.3rem;
+}
+
+[role='alert'] {
+  color: var(--personnage-error, #a32323);
+  margin: 0;
+}
