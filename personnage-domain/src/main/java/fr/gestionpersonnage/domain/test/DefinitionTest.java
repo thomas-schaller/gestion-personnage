@@ -34,6 +34,7 @@ public record DefinitionTest(String id, String libelle, String categorie, List<O
             if (valeur == null) return null;
             switch (type) {
                 case "integer" -> {
+                    if ("none".equals(valeur) && !choix.isEmpty()) return valeur;
                     int entier;
                     try { entier = Integer.parseInt(valeur); }
                     catch (NumberFormatException e) { throw new fr.gestionpersonnage.domain.ViolationRegles("Entier invalide : " + id); }

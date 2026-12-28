@@ -20,7 +20,7 @@ public final class TestsDD52 {
         return new DefinitionTest(id, libelle, categorie, List.of(
                 selection("mode", "Mode", "normal", new Choix("normal", "Normal"),
                         new Choix("avantage", "Avantage"), new Choix("desavantage", "Désavantage")),
-                entier("difficulte", "Degré de difficulté (DD)", null, 0, 1000).avecChoix(
+                entier("difficulte", "Degré de difficulté (DD)", 15, 0, 1000).avecChoix(
                         new Choix("5", "5 — Très facile"), new Choix("10", "10 — Facile"),
                         new Choix("15", "15 — Moyenne"), new Choix("20", "20 — Difficile"),
                         new Choix("25", "25 — Très difficile"), new Choix("30", "30 — Presque impossible")),
@@ -41,7 +41,7 @@ public final class TestsDD52 {
         var valeurs = definition.valider(options);
         String mode = valeurs.get("mode");
         int modificateur = Integer.parseInt(valeurs.get("modificateur"));
-        Integer difficulte = valeurs.containsKey("difficulte") ? Integer.valueOf(valeurs.get("difficulte")) : null;
+        Integer difficulte = "none".equals(valeurs.get("difficulte")) ? null : Integer.valueOf(valeurs.get("difficulte"));
         return new TestPrepare(List.of(new TestPrepare.Groupe(20, "normal".equals(mode) ? 1 : 2)), des -> {
             var jets = des.getFirst();
             int retenu = "desavantage".equals(mode) ? Collections.min(jets) : Collections.max(jets);

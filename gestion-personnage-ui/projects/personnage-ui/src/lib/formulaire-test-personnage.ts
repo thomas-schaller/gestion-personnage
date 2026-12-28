@@ -23,42 +23,43 @@ import type { DefinitionTest, DemandeTestPersonnage, OptionTest } from '@thomas-
       <button type="submit" [disabled]="disabled()">{{ libelleBouton() }}</button>
     </form>
     <ng-template #champ let-option>
-
-        <label>
-          {{ option.libelle }}
-          @switch (option.type) {
-            @case ('select') {
+      <label>
+        {{ option.libelle }}
+        @switch (option.type) {
+          @case ('select') {
+            <select
+              [value]="options()[option.id] ?? ''"
+              [disabled]="disabled()"
+              (change)="modifier(option.id, $any($event.target).value)"
+            >
+              @for (choix of option.choix; track choix.valeur) {
+                <option [value]="choix.valeur" [selected]="options()[option.id] === choix.valeur">
+                  {{ choix.libelle }}
+                </option>
+              }
+            </select>
+          }
+          @case ('integer') {
+            @if (option.choix.length) {
               <select
-                [value]="options()[option.id] ?? ''"
+                [value]="choixEntier(option)"
                 [disabled]="disabled()"
-                (change)="modifier(option.id, $any($event.target).value)"
+                (change)="modifierChoix(option.id, $any($event.target).value)"
               >
+                <option value="none" [selected]="choixEntier(option) === 'none'">
+                  Sans seuil
+                </option>
                 @for (choix of option.choix; track choix.valeur) {
-                  <option [value]="choix.valeur" [selected]="options()[option.id] === choix.valeur">
+                  <option [value]="choix.valeur" [selected]="choixEntier(option) === choix.valeur">
                     {{ choix.libelle }}
                   </option>
                 }
+                <option value="custom" [selected]="choixEntier(option) === 'custom'">
+                  Valeur personnalisée
+                </option>
               </select>
             }
-            @case ('integer') {
-              @if (option.choix.length) {
-                <select
-                  [value]="choixEntier(option)"
-                  [disabled]="disabled()"
-                  (change)="modifierChoix(option.id, $any($event.target).value)"
-                >
-                  <option value="" [selected]="choixEntier(option) === ''">Sans seuil de difficulté</option>
-                  @for (choix of option.choix; track choix.valeur) {
-                    <option [value]="choix.valeur" [selected]="choixEntier(option) === choix.valeur">
-                      {{ choix.libelle }}
-                    </option>
-                  }
-                  <option value="custom" [selected]="choixEntier(option) === 'custom'">
-                    Difficulté personnalisée
-                  </option>
-                </select>
-              }
-              @if (!option.choix.length || choixEntier(option) === 'custom') {
+            @if (!option.choix.length || choixEntier(option) === 'custom') {
               <input
                 type="number"
                 step="1"
@@ -68,20 +69,20 @@ import type { DefinitionTest, DemandeTestPersonnage, OptionTest } from '@thomas-
                 [disabled]="disabled()"
                 (input)="modifier(option.id, $any($event.target).value)"
                 [required]="option.choix.length > 0"
-                aria-label="Valeur personnalisée"
-              />
-              }
-            }
-            @case ('boolean') {
-              <input
-                type="checkbox"
-                [checked]="options()[option.id] === 'true'"
-                [disabled]="disabled()"
-                (change)="modifier(option.id, $any($event.target).checked ? 'true' : 'false')"
+                [attr.aria-label]="option.libelle"
               />
             }
           }
-        </label>
+          @case ('boolean') {
+            <input
+              type="checkbox"
+              [checked]="options()[option.id] === 'true'"
+              [disabled]="disabled()"
+              (change)="modifier(option.id, $any($event.target).checked ? 'true' : 'false')"
+            />
+          }
+        }
+      </label>
     </ng-template>
   `,
 })
@@ -100,12 +101,8 @@ export class FormulaireTestPersonnage {
     );
   });
 
-  readonly optionsSimples = computed(() =>
-    this.definition().options.filter((o) => !o.avancee),
-  );
-  readonly optionsAvancees = computed(() =>
-    this.definition().options.filter((o) => o.avancee),
-  );
+  readonly optionsSimples = computed(() => this.definition().options.filter((o) => !o.avancee));
+  readonly optionsAvancees = computed(() => this.definition().options.filter((o) => o.avancee));
   readonly personnalises = linkedSignal<Record<string, boolean>>(() => {
     this.definition();
     this.version();
@@ -127,7 +124,11 @@ export class FormulaireTestPersonnage {
   }
 
   valider() {
-    if (this.disabled() || Object.entries(this.personnalises()).some(([id, actif]) => actif && !this.options()[id])) return;
+    if (
+      this.disabled() ||
+      Object.entries(this.personnalises()).some(([id, actif]) => actif && !this.options()[id])
+    )
+      return;
     this.demande.emit({
       version: this.version(),
       test: this.definition().id,
