@@ -63,7 +63,13 @@ public class DepotConfigurationsJdbc implements DepotConfigurations {
                 Long.class, identifiant) > 0;
     }
 
+    @Override public boolean identifiantRegleUtilise(String identifiant) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM configurable_rule_identifiers WHERE id = ?",
+                Long.class, identifiant) > 0;
+    }
+
     @Override public void insererRegle(RegleConfigurable regle) {
+        jdbc.update("INSERT INTO configurable_rule_identifiers (id) VALUES (?)", regle.identifiant());
         jdbc.update("INSERT INTO configurable_rules (id, technical_version, definition) VALUES (?, 0, ?)",
                 regle.identifiant(), codec.encoderRegle(regle));
     }

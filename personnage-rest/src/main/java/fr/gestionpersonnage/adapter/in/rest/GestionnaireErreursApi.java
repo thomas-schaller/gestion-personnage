@@ -1,6 +1,8 @@
 package fr.gestionpersonnage.adapter.in.rest;
 
 import fr.gestionpersonnage.application.SystemeInconnu;
+import fr.gestionpersonnage.application.configurable.ConfigurationIntrouvable;
+import fr.gestionpersonnage.application.configurable.ConflitConfiguration;
 import fr.gestionpersonnage.application.creation.ConflitVersion;
 import fr.gestionpersonnage.application.creation.CreationPersonnageIntrouvable;
 import fr.gestionpersonnage.domain.ViolationRegles;
@@ -34,6 +36,18 @@ public class GestionnaireErreursApi {
     @SuppressWarnings("unused")
     ProblemDetail conflict(ConflitVersion error) {
         return problem(HttpStatus.CONFLICT, "VERSION_CONFLICT", error.getMessage());
+    }
+
+    @ExceptionHandler(ConflitConfiguration.class)
+    @SuppressWarnings("unused")
+    ProblemDetail conflictConfiguration(ConflitConfiguration error) {
+        return problem(HttpStatus.CONFLICT, "VERSION_CONFLICT", error.getMessage());
+    }
+
+    @ExceptionHandler(ConfigurationIntrouvable.class)
+    @SuppressWarnings("unused")
+    ProblemDetail configurationIntrouvable(ConfigurationIntrouvable error) {
+        return problem(HttpStatus.NOT_FOUND, "CONFIGURATION_NOT_FOUND", error.getMessage());
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, SystemeInconnu.class, CultureCreationInconnue.class, OptionCreationDD52Inconnue.class})

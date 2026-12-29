@@ -16,6 +16,9 @@ public record RegleConfigurable(String identifiant, String nom, Mecanique mecani
     // Limite d'un groupe dans Dice Roller.
     private static final int QUANTITE_MAX = 100;
 
+    public static List<Integer> facesAutorisees() { return FACES.stream().sorted().toList(); }
+    public static int quantiteMax() { return QUANTITE_MAX; }
+
     public RegleConfigurable {
         require(identifiant != null && !identifiant.isBlank() && identifiant.length() <= 255,
                 "Identifiant de règle obligatoire (255 caractères maximum).");

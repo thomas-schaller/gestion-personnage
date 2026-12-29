@@ -18,6 +18,7 @@ public interface DepotConfigurations {
     List<SystemeVersionne> systemes();
     Optional<SystemeVersionne> systeme(String identifiant);
     boolean regleReferencee(String identifiant);
+    boolean identifiantRegleUtilise(String identifiant);
     void insererRegle(RegleConfigurable regle);
     boolean modifierRegle(RegleConfigurable regle, long versionAttendue);
     boolean supprimerRegle(String identifiant, long versionAttendue);
