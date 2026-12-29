@@ -1015,3 +1015,123 @@ Les anciens corps, routes et sauvegardes restent acceptés. Aucun changement de
 base ni migration des personnages n’est nécessaire. Les clients utilisant le
 guide doivent suivre la hiérarchie et les actions publiées plutôt qu’un ordre
 ou des identifiants de sous-étapes codés en dur.
+
+## Administration des règles et des systèmes configurables
+
+Ces ressources sont destinées à l'application autonome, pas au relais du carnet.
+Le déploiement Compose actuel est limité à localhost. L'API ne met pas en place
+une nouvelle authentification : si le service est exposé sur le réseau, protéger
+`/api/v1/admin/**` par les autorisations du déploiement avant de l'exposer.
+La découverte publique `GET /api/v1/rule-systems` reste inchangée : même un
+système configurable publié n'est pas encore sélectionnable tant que son
+parcours de création générique n'est pas livré.
+
+Toutes les routes ci-dessous sont relatives à `/api/v1/admin`.
+
+| Méthode et route | Résultat |
+| --- | --- |
+| GET `/rule-types` | Capacités paramétrables (type, catégorie, paramètres obligatoires). |
+| GET `/rules` | Liste des règles modifiables du catalogue. |
+| GET `/rules/{id}` | Règle et version technique. |
+| GET `/rules/{id}/references` | Identifiants des systèmes dont le brouillon référence la règle (archives incluses). |
+| POST `/rules` | Création ; 201 et Location. |
+| PUT `/rules/{id}` | Remplacement du nom et de la définition ; 200. |
+| DELETE `/rules/{id}?version=0` | Suppression si non référencée ; 204. |
+| GET `/rule-systems` | Historique en lecture seule et systèmes configurables. |
+| GET `/rule-systems/{id}` | Configuration de travail, statut et versions. |
+| POST `/rule-systems` | Création ; 201 et Location. |
+| PUT `/rule-systems/{id}` | Remplacement de la configuration de travail ; 200. |
+| POST `/rule-systems/{id}/publish` | Publication d'un instantané ; 201 et Location. |
+| GET `/rule-systems/{id}/versions/{number}` | Instantané autonome publié, même en cas d'archive. |
+| POST `/rule-systems/{id}/archive` | Archivage ; 200. |
+
+### Règles
+
+Les types disponibles sont fournis par `GET /rule-types`. Tous les paramètres
+décrits sont obligatoires et sont des entiers signés de 32 bits. Les définitions
+des paramètres exposent `minimum`, `maximum` ou `allowedValues`. Le serveur
+contrôle également les relations entre paramètres (par exemple `keep <= quantity`).
+Les identifiants de règle acceptés à la création sont des chaînes de 1 à 255
+caractères alphanumériques, tirets ou underscores, commençant par une lettre
+ou un chiffre. Un identifiant supprimé après mise en place de cette API
+reste réservé pour éviter qu'une requête périmée vise une nouvelle règle
+avec le même identifiant et la même version technique.
+
+| Type | Catégorie | Paramètres |
+| --- | --- | --- |
+| FIXED_VALUE | CREATION | value |
+| GENERATE_DICE | CREATION | faces, quantity, keep |
+| ROLL_UNDER | SKILL_TEST | faces |
+| ROLL_AGAINST_DIFFICULTY | ATTRIBUTE_TEST | faces, defaultDifficulty |
+
+Exemple de création (`POST /rules`) :
+
+```json
+{
+  "id": "GEN",
+  "name": "4D6, trois meilleurs",
+  "type": "GENERATE_DICE",
+  "parameters": {"faces": 6, "quantity": 4, "keep": 3}
+}
+```
+
+La réponse ajoute `category` et `version: 0`. Pour modifier cette règle,
+envoyer le même corps sans `id`, avec la version technique courante
+(`"version": 0`). Les paramètres inconnus, manquants ou non entiers sont
+refusés ; aucun script ou expression libre n'est accepté. Les règles Java
+historiques ne sont pas modifiables via ce catalogue. Un instantané publié
+contient les règles utilisées mais pas leur ancienne version technique.
+
+### Systèmes
+
+Exemple de création (`POST /rule-systems`), après création des règles GEN,
+D20, FIXE et D100 dans le catalogue :
+
+```json
+{
+  "id": "DEMO",
+  "name": "Système de démonstration",
+  "attributes": [
+    {"id": "FORCE", "label": "Force", "minimum": 3, "maximum": 18,
+     "creationRule": "GEN", "testRule": "D20"}
+  ],
+  "skills": [
+    {"id": "EXPLORATION", "label": "Exploration", "minimum": 0, "maximum": 100,
+     "creationRule": "FIXE", "testRule": "D100"}
+  ]
+}
+```
+
+Les tableaux peuvent être vides et les associations peuvent être absentes
+ou nulles dans un brouillon ; une référence renseignée doit exister au
+catalogue. Les deux bornes sont obligatoires pour tout champ. La cohérence
+des types et des bornes de génération est également vérifiée à la publication.
+Les identifiants de système sont immuables et respectent
+`[A-Z][A-Z0-9_]{0,31}`.
+
+La réponse ajoute `readOnly: false`, `status: "DRAFT"`, `version: 0`
+(révision technique), `publishedVersion: 0` (aucun instantané). Pour
+modifier la configuration de travail, envoyer le même corps sans `id`
+avec la version technique courante. `PUBLISHED` signifie qu'au moins une
+version existe, pas que le brouillon est identique à la publication.
+`ARCHIVED` interdit l'édition et les nouvelles publications ; l'historique
+reste lisible. Les systèmes historiques (`HISTORICAL`, `readOnly: true`)
+n'ont pas de brouillon ni de numéro de publication configurable.
+
+Pour publier ou archiver, envoyer uniquement `{"version": 0}` en remplaçant
+0 par la révision technique courante. La publication renvoie un instantané
+`{number, id, name, attributes, skills, rules}` et un Location vers sa
+lecture. Relire le système après publication pour récupérer sa nouvelle
+révision technique. Une sauvegarde de brouillon ou une modification du
+catalogue ne crée pas de version publiée. Une règle référencée par un
+brouillon, y compris d'un système archivé, ne peut être supprimée ; les
+instantanés ne bloquent pas la suppression.
+
+### Erreurs
+
+Format ProblemDetail existant : 400 (`INVALID_REQUEST`) pour JSON ou
+types mal formés, 404 (`CONFIGURATION_NOT_FOUND`) pour une ressource
+configurable absente, 409 (`VERSION_CONFLICT`) pour une révision technique
+périmée, 422 (`RULE_VIOLATION`) pour une violation du domaine, une version
+absente ou une opération interdite. En cas de 409, relire la ressource et
+faire réconcilier la saisie par l'utilisateur, sans écrasement automatique.

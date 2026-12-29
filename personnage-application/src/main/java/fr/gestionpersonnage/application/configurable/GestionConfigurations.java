@@ -1,7 +1,6 @@
 package fr.gestionpersonnage.application.configurable;
 
 import fr.gestionpersonnage.application.RegistreSystemes;
-import fr.gestionpersonnage.domain.ViolationRegles;
 import fr.gestionpersonnage.domain.configurable.ConfigurationSysteme;
 import fr.gestionpersonnage.domain.configurable.RegleConfigurable;
 import fr.gestionpersonnage.domain.configurable.SystemeConfigurable;
@@ -25,14 +24,27 @@ public final class GestionConfigurations {
     }
 
     public List<DepotConfigurations.RegleVersionnee> regles() { return depot.regles(); }
+    public DepotConfigurations.RegleVersionnee regle(String identifiant) {
+        return regles().stream().filter(r -> r.regle().identifiant().equals(identifiant)).findFirst()
+                .orElseThrow(() -> new ConfigurationIntrouvable(identifiant));
+    }
+
+    /** Références de travail uniquement, jamais les instantanés publiés. */
+    public List<String> referencesRegle(String identifiant) {
+        regle(identifiant);
+        return systemes().stream().filter(s -> champs(s.systeme().travail())
+                        .anyMatch(c -> identifiant.equals(c.regleCreation()) || identifiant.equals(c.regleTest())))
+                .map(s -> s.systeme().travail().systeme().identifiant()).toList();
+    }
+
     public List<DepotConfigurations.SystemeVersionne> systemes() { return depot.systemes(); }
     public DepotConfigurations.SystemeVersionne systeme(String identifiant) {
-        return depot.systeme(identifiant).orElseThrow(() -> new ViolationRegles("Système inconnu : " + identifiant));
+        return depot.systeme(identifiant).orElseThrow(() -> new ConfigurationIntrouvable(identifiant));
     }
 
     public void creerRegle(RegleConfigurable regle) {
         depot.dansTransaction(() -> {
-            require(regles().stream().noneMatch(r -> r.regle().identifiant().equals(regle.identifiant())),
+            require(!depot.identifiantRegleUtilise(regle.identifiant()),
                     "Identifiant de règle déjà utilisé.");
             depot.insererRegle(regle);
             return null;
@@ -41,6 +53,7 @@ public final class GestionConfigurations {
 
     public void modifierRegle(RegleConfigurable regle, long versionAttendue) {
         depot.dansTransaction(() -> {
+            verifier(regle(regle.identifiant()).versionTechnique() == versionAttendue, regle.identifiant());
             verifier(depot.modifierRegle(regle, versionAttendue), regle.identifiant());
             return null;
         });
@@ -48,6 +61,7 @@ public final class GestionConfigurations {
 
     public void supprimerRegle(String id, long versionAttendue) {
         depot.dansTransaction(() -> {
+            verifier(regle(id).versionTechnique() == versionAttendue, id);
             require(!depot.regleReferencee(id),
                     "La règle est encore référencée par une configuration de travail.");
             verifier(depot.supprimerRegle(id, versionAttendue), id);
@@ -55,26 +69,27 @@ public final class GestionConfigurations {
         });
     }
 
-    public void creerSysteme(ConfigurationSysteme configuration) {
-        depot.dansTransaction(() -> {
+    public DepotConfigurations.SystemeVersionne creerSysteme(ConfigurationSysteme configuration) {
+        return depot.dansTransaction(() -> {
             var id = configuration.systeme().identifiant();
             require(historiques.tous().stream().noneMatch(s -> id.equals(s.identifiant()))
                     && depot.systeme(id).isEmpty(), "Identifiant de système déjà utilisé.");
             verifierAssociations(configuration);
-            depot.insererSysteme(new SystemeConfigurable(configuration));
-            return null;
+            var systeme = new SystemeConfigurable(configuration);
+            depot.insererSysteme(systeme);
+            return new DepotConfigurations.SystemeVersionne(systeme, 0);
         });
     }
 
-    public void modifierSysteme(ConfigurationSysteme configuration, long versionAttendue) {
-        modifier(configuration.systeme().identifiant(), versionAttendue, systeme -> {
+    public DepotConfigurations.SystemeVersionne modifierSysteme(ConfigurationSysteme configuration, long versionAttendue) {
+        return modifier(configuration.systeme().identifiant(), versionAttendue, systeme -> {
             verifierAssociations(configuration);
             systeme.modifier(configuration);
         });
     }
 
-    public void archiver(String id, long versionAttendue) {
-        modifier(id, versionAttendue, SystemeConfigurable::archiver);
+    public DepotConfigurations.SystemeVersionne archiver(String id, long versionAttendue) {
+        return modifier(id, versionAttendue, SystemeConfigurable::archiver);
     }
 
     public SystemeConfigurable.VersionPubliee publier(String id, long versionAttendue) {
@@ -86,12 +101,12 @@ public final class GestionConfigurations {
         });
     }
 
-    private void modifier(String id, long versionAttendue, Consumer<SystemeConfigurable> operation) {
-        depot.dansTransaction(() -> {
+    private DepotConfigurations.SystemeVersionne modifier(String id, long versionAttendue, Consumer<SystemeConfigurable> operation) {
+        return depot.dansTransaction(() -> {
             var systeme = chargerPourModification(id, versionAttendue);
             operation.accept(systeme);
             verifier(depot.modifierSysteme(systeme, versionAttendue, Optional.empty()), id);
-            return null;
+            return new DepotConfigurations.SystemeVersionne(systeme, versionAttendue + 1);
         });
     }
 
