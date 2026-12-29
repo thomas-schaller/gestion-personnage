@@ -41,6 +41,8 @@ précise ce qui existe effectivement dans le projet.
 
 - [0026 — Centraliser la résolution des tests de personnage](0026-resolution-centralisee-des-tests.md) — Accepté.
 
+- [0027 — Systèmes de jeu et règles configurables](0027-systemes-et-regles-configurables.md) — Proposé.
+
 ## Rédiger un ADR
 
 1. Copier le [modèle](template.md) dans un fichier `NNNN-titre-court.md`, avec le
