@@ -7,7 +7,7 @@ describe('Personnage-app', () => {
   it('demande le nom ou une référence avant d’ouvrir le parcours', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const bouton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const bouton = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(bouton.disabled).toBe(true);
     fixture.componentInstance.nom.set('Arthur');
     fixture.detectChanges();
@@ -85,7 +85,7 @@ describe('Application autonome avec ses adaptateurs réels', () => {
     const fixture = TestBed.createComponent(App);
     fixture.componentInstance.reference.set('c');
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne(window.location.origin + self).flush(creation);
     await Promise.resolve();

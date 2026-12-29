@@ -1,6 +1,25 @@
 <main>
   <h1>Gestion des personnages</h1>
-  @if (!ouvert()) {
+  <nav aria-label="Navigation principale">
+    <button
+      type="button"
+      [attr.aria-pressed]="vue() === 'personnages'"
+      (click)="vue.set('personnages')"
+    >
+      Personnages
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="vue() === 'regles'"
+      [disabled]="ouvert()"
+      (click)="vue.set('regles')"
+    >
+      Catalogue de règles
+    </button>
+  </nav>
+  @if (vue() === 'regles') {
+    <app-catalogue-regles />
+  } @else if (!ouvert()) {
     <form (submit)="$event.preventDefault(); ouvert.set(true)">
       <label>Nom <input [value]="nom()" (input)="nom.set($event.target.value)" /></label>
       <label
