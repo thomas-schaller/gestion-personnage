@@ -17,7 +17,8 @@ public record RegleConfigurable(String identifiant, String nom, Mecanique mecani
     private static final int QUANTITE_MAX = 100;
 
     public RegleConfigurable {
-        require(identifiant != null && !identifiant.isBlank(), "Identifiant de règle obligatoire.");
+        require(identifiant != null && !identifiant.isBlank() && identifiant.length() <= 255,
+                "Identifiant de règle obligatoire (255 caractères maximum).");
         require(nom != null && !nom.isBlank(), "Nom de règle obligatoire.");
         require(mecanique != null, "Mécanique obligatoire.");
     }
