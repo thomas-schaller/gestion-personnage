@@ -1,6 +1,6 @@
 # ADR-0027 — Systèmes de jeu et règles configurables
 
-- Statut : Proposé — orientation A + C validée pour lancer la conception ; détails ci-dessous à valider avant implémentation.
+- Statut : Proposé — orientation A + C et publication explicite des versions de systèmes validées ; autres détails à valider avant implémentation.
 - Date : 2026-12-29
 - Ticket : [#21](https://github.com/thomas-schaller/gestion-personnage/issues/21)
 - Intégration : [Carnet #44](https://github.com/thomas-schaller/carnet-aventure/issues/44)
@@ -93,10 +93,10 @@ Les noms et structures suivants sont conceptuels, pas un contrat Java final.
   `[A-Z][A-Z0-9_]{0,31}`, libellé, description, état brouillon/publié/archivé ;
   révisions publiées immuables. Chaque révision contient les définitions de
   caractéristiques et compétences (identifiants stables, libellés, bornes,
-  éventuelle caractéristique associée) et les références des règles applicables.
+  éventuelle caractéristique associée) et un instantané autonome des règles applicables. La configuration de travail référence les règles du catalogue.
 - **Règle** : identifiant stable, libellé, catégorie (création, caractéristique,
-  compétence), famille, révisions et paramètres typés. Une référence désigne
-  une révision précise ; une catégorie de test peut être appliquée à plusieurs
+  compétence), famille et paramètres typés, modifiables sans version métier individuelle.
+  Une référence de travail désigne une règle du catalogue ; une catégorie de test peut être appliquée à plusieurs
   caractéristiques ou compétences. Compatibilité validée à la publication :
   les entrées sont disponibles, les références existent et le résultat a le
   type attendu.
@@ -209,22 +209,29 @@ les tables exactes et les contraintes de références au cours des tickets
 
 Distinguer trois versions :
 - version de schéma JSON : format de sérialisation et migrations ;
-- révision métier publiée : sens d'une règle/du système ;
+- version métier publiée : instantané immuable du système uniquement ;
 - version de concurrence de la fiche/brouillon (et de l'édition administrative) :
   refus des écritures périmées, comme aujourd'hui.
 
-Modifier une règle publiée crée une nouvelle révision, sans modifier
-silencieusement les systèmes qui référencent l'ancienne. Publier une nouvelle
-révision du système utilise des révisions de règles précises. Les nouvelles
-créations utilisent la révision active ; les créations existantes (même en
-brouillon) et fiches conservent la leur. Pas de migration automatique des fiches
-vers une autre révision ni conversion entre systèmes. Un changement de libellé
-ne change pas l'identifiant. Conserver les révisions nécessaires à la lecture
-et aux tests historiques ; supprimer uniquement un brouillon non référencé.
-Archiver un système utilisé le retire de la sélection pour les nouvelles
-aventures/créations, sans casser la lecture et résolution des fiches existantes.
-Les références externes ne peuvent être recensées de façon fiable : aucun
-effacement physique des systèmes/révisions publiés en V1. Pour le carnet, une
+Le catalogue de règles est modifiable sans versionnement métier individuel.
+Chaque système possède une configuration de travail modifiable, distincte de
+sa dernière version publiée. Créer ou modifier une règle, changer une association
+ou sauvegarder le brouillon ne crée aucune version métier. Seule une publication
+explicite, validée et atomique incrémente la version du système de 1 (première
+publication : version 1). Elle copie les définitions et paramètres des règles
+associées dans un instantané autonome et immuable. La publication doit lire un
+ensemble cohérent de règles et contrôler la concurrence ; un échec ne crée aucune
+version. Les modifications du catalogue sont visibles dans les configurations de
+travail qui les référencent, jamais dans les instantanés publiés.
+
+Les nouvelles créations utilisent la version active ; les créations existantes
+(même en brouillon) et fiches conservent la leur. Pas de migration automatique
+ni conversion entre systèmes. Un changement de libellé ne change pas l'identifiant.
+Une règle peut être supprimée du catalogue si aucune configuration de travail
+ne la référence ; les instantanés publiés restent autonomes. Archiver un système
+le retire de la sélection pour les nouvelles aventures/créations sans casser les
+fiches existantes. Aucun effacement physique des systèmes ou versions publiés en V1.
+Pour le carnet, une
 aventure existante conserve le même identifiant stable, pas une copie de la
 définition ; le rattachement exige ce même identifiant, pas la révision active.
 
@@ -329,8 +336,9 @@ ne modifient pas les JSON historiques sans plan de compatibilité et tests.
 - L'ajout d'un système dans les capacités disponibles ne demande pas de code
   ni de redéploiement. Une mécanique non représentable peut encore exiger un
   développement : limite voulue par YAGNI.
-- Révisions immuables : meilleure reproductibilité mais stockage de versions
-  et gestion des références nécessaires. La mise à niveau volontaire des fiches
+- Instantanés immuables des systèmes : meilleure reproductibilité, au prix
+  d'une duplication limitée des paramètres des règles ; aucun historique individuel
+  des règles du catalogue. La mise à niveau volontaire des fiches
   vers une révision ultérieure est hors périmètre.
 - Catalogue ouvert, compatibilité avec les clients antérieurs ; industrialiser
   les tests d'intégration et l'évolution des schémas.
@@ -359,9 +367,12 @@ Aucune implémentation livrée par cet ADR. Après validation :
 6. #28 : démonstration via les IHM, tests H2/PostgreSQL et E2E, migration
    éventuelle seulement après preuve d'équivalence ; publication des limites.
 
-Les décisions R01–R12 et les propositions de versionnement (révision de fiche
-figée, archivage sans effacement publié), exemple DEMO et contrat de catalogue
-doivent être confirmées lors de la revue. Les noms de types/routes, plafonds
+Le versionnement métier des systèmes par publication explicite et instantanés,
+sans versionnement individuel des règles, est validé. Les autres détails,
+l'exemple DEMO et le contrat de catalogue restent à confirmer lors de la revue.
+Les tests doivent vérifier que dix modifications successives ne créent aucune
+version, qu'une publication atomique en crée une seule et que les fiches et
+instantanés antérieurs restent inchangés après modification ou suppression d'une règle. Les noms de types/routes, plafonds
 et détails de mapping seront affinés par les tickets d'implémentation, sans
 élargir le périmètre.
 
