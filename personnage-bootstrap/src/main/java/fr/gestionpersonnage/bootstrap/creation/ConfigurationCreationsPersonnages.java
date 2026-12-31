@@ -1,6 +1,8 @@
 package fr.gestionpersonnage.bootstrap.creation;
 
 import fr.gestionpersonnage.application.RegistreSystemes;
+import fr.gestionpersonnage.application.configurable.DepotConfigurations;
+import fr.gestionpersonnage.application.configurable.ServiceCreationsConfigurables;
 import fr.gestionpersonnage.application.anneauuniquev2.creation.FournisseurGuideCreationAnneauUniqueV2;
 import fr.gestionpersonnage.application.creation.DepotCreationsPersonnages;
 import fr.gestionpersonnage.application.creation.FournisseurGuideCreation;
@@ -53,6 +55,11 @@ public class ConfigurationCreationsPersonnages {
     @Bean GestionCreationsPersonnages creations(DepotCreationsPersonnages repository, Clock clock, RegistreFabriquesCreations fabriques) {
         return new ServiceCreationsPersonnages(repository, clock, fabriques);
     }
+    @Bean ServiceCreationsConfigurables creationsConfigurables(DepotConfigurations configurations,
+                                                                  DepotCreationsPersonnages creations, Clock clock) {
+        return new ServiceCreationsConfigurables(configurations, creations, clock);
+    }
+
     @Bean ServiceFichesAnneauUnique fichesAnneauUnique(GestionCreationsPersonnages creations, DepotFichesCreeesAnneauUnique fiches, Clock clock) {
         return new ServiceFichesAnneauUnique(creations, fiches, clock);
     }
