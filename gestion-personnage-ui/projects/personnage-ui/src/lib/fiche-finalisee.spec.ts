@@ -203,6 +203,60 @@ describe('Jets depuis une fiche finalisée via le serveur', () => {
     expect(page.querySelector('.resultat')?.textContent).toContain('Total : 99');
   });
 
+  it('affiche et lance deux tests configurables homonymes via les contrats existants', async () => {
+    const tirer = vi.fn(() => of([[40]]));
+    const { click, lancer, appeler, page } = await fiche(
+      {
+        family: 'CONFIGURABLE',
+        name: 'Arthur',
+        system: 'DEMO',
+        publication: 1,
+        attributes: [{ id: 'FORCE', label: 'Force', value: 3, roll: null, dice: [] }],
+        skills: [{ id: 'FORCE', label: 'Forcer', value: 55, roll: null, dice: [] }],
+      },
+      'DEMO',
+      tirer,
+      [
+        {
+          id: 'caracteristique:FORCE',
+          libelle: 'Force',
+          categorie: 'Caractéristiques',
+          options: [
+            {
+              id: 'difficulte',
+              libelle: 'Difficulté',
+              type: 'integer',
+              defaut: '15',
+              minimum: -2147483648,
+              maximum: 2147483647,
+              choix: [],
+            },
+          ],
+        },
+        { id: 'competence:FORCE', libelle: 'Forcer', categorie: 'Compétences', options: [] },
+      ],
+      [{ faces: 100, quantity: 1 }],
+    );
+    expect(page.textContent).toContain('Version du système : 1');
+    await click('Test de caractéristique : Force');
+    expect(page.querySelector<HTMLInputElement>('app-test-personnage input')?.value).toBe('15');
+    await click('Test de compétence : Forcer');
+    expect(page.querySelectorAll('app-test-personnage')).toHaveLength(1);
+    expect(page.querySelector('app-test-personnage input')).toBeNull();
+    await lancer();
+    const demande = { version: 8, test: 'competence:FORCE', options: {} };
+    expect(appeler).toHaveBeenCalledWith(
+      { href: '/api/v1/character-creations/fiche-id/tests/prepare', method: 'POST' },
+      demande,
+    );
+    expect(tirer).toHaveBeenCalledWith([{ faces: 100, quantity: 1 }]);
+    expect(appeler).toHaveBeenCalledWith(
+      { href: '/api/v1/character-creations/fiche-id/tests/resolve', method: 'POST' },
+      { demande, des: [[40]] },
+    );
+    expect(page.querySelector('.resultat')?.textContent).toContain('Total : 99');
+  });
+
   it('ne propose pas un test sans définition publiée', async () => {
     const { page } = await fiche(dnd, 'DND_2024', vi.fn(), []);
     expect(page.querySelector('.bouton-jet')).toBeNull();

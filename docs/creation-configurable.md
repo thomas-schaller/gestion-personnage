@@ -75,5 +75,35 @@ l'enregistrement les dés sont conservés sans relance automatique ; un conflit
 en TypeScript. Le catalogue de l'application autonome vient du serveur.
 
 L'archivage retire le système du catalogue de nouvelles créations ; la
-reprise reste possible par identifiant de création. Les tests de jeu pour
-les fiches configurables (#27) et le raccordement du carnet restent à faire.
+reprise reste possible par identifiant de création. Les tests de jeu pour les fiches configurables utilisent désormais
+le protocole de l'ADR 0026. Le raccordement du carnet reste à faire.
+
+## Tests de jeu configurables (#27)
+
+Une fiche finalisée expose le même catalogue `GET .../tests`, la préparation
+`POST .../tests/prepare` et la résolution `POST .../tests/resolve` que les
+deux systèmes historiques. Les identifiants `caracteristique:<id>` et
+`competence:<id>` restent distincts même pour deux champs homonymes.
+
+- Caractéristique : un dé du type publié + la valeur de caractéristique
+  (pas de formule D&D) ; réussite si le total atteint la difficulté.
+  L'option `difficulte` est une chaîne représentant un entier signé sur 32 bits,
+  comme le paramètre administratif. En son absence, la difficulté publiée
+  s'applique ; aucune option « sans seuil » ni modificateur circonstanciel.
+- Compétence : un dé du type publié ; réussite si le résultat est inférieur
+  ou égal à la valeur de compétence. Aucune option supplémentaire.
+- Le serveur retourne le total, la réussite, la description et le seuil ;
+  le bonus de fiche est explicite pour les tests de caractéristique.
+- Le catalogue et les deux opérations de test relisent la fiche finalisée et
+  sa version technique. La version métier épinglée garantit que republier
+  ou archiver le système entre prepare et resolve ne change ni les dés ni
+  le seuil. La résolution est sans mutation et ne lance aucun dé.
+- Les options inconnues, valeurs hors limites, groupes invalides, dés
+  fractionnaires ou textuels sont refusés ; un conflit de version renvoie 409.
+
+La fiche finalisée générique utilise le même composant de test et le même
+port Dice Roller que les fiches historiques. Un clic sur la valeur d'un
+champ ouvre les options publiées et le lancer ; seule l'API calcule le résultat.
+La validation déterministe est couverte par les tests métier et les appels
+prepare/resolve avec des dés contrôlés. Aucun moteur de jeu générique
+supplémentaire ni écran d'administration de simulation n'est ajouté.

@@ -3,6 +3,7 @@ import { libelleChamp, messageErreur } from './gestion-personnage-api';
 import {
   CatalogueTestsPersonnage,
   DefinitionTest,
+  donneesConfigurables,
   PERSONNAGE_API,
   TestsPersonnageApi,
   TIRAGE_TEST,
@@ -34,7 +35,59 @@ const ANNEAU = [
   imports: [ValeurFiche, TestPersonnagePanel],
   styleUrl: './fiche-finalisee.scss',
   template: `
-    @if (systeme() === 'DND_2024' || systeme() === 'THE_ONE_RING_2E') {
+    @if (configurable(); as fiche) {
+      <article class="fiche" aria-label="Fiche configurable">
+        <header>
+          <strong class="nom">{{ fiche.name }}</strong>
+          <p>Version du système : {{ fiche.publication }}</p>
+        </header>
+        @if (erreurCatalogue()) {
+          <p role="alert">{{ erreurCatalogue() }}</p>
+          <button type="button" (click)="rechargerTests()">Recharger les tests</button>
+        }
+        <div class="rubriques">
+          @for (groupe of groupesConfigurables(); track groupe.id) {
+            <section class="rubrique">
+              <h4>{{ groupe.label }}</h4>
+              <dl class="competences">
+                @for (champ of groupe.champs; track champ.id) {
+                  <div>
+                    <dt>{{ champ.label }}</dt>
+                    <dd>
+                      @if (definitionTest(groupe.id + ':' + champ.id); as test) {
+                        <button
+                          class="bouton-jet"
+                          type="button"
+                          [attr.aria-label]="groupe.action + champ.label"
+                          (click)="ouvrirTest(groupe.id, test.id, 'Test de ' + champ.label, test)"
+                        >
+                          {{ champ.value }}
+                        </button>
+                      } @else {
+                        {{ champ.value }}
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+              @if (selection(); as jet) {
+                @if (jet.groupe === groupe.id) {
+                  @for (actif of [jet]; track actif.id) {
+                    <app-test-personnage
+                      [creationId]="referenceId()!"
+                      [version]="catalogue()!.version"
+                      [test]="actif.test"
+                      [label]="actif.label"
+                      (fermer)="selection.set(null)"
+                    />
+                  }
+                }
+              }
+            </section>
+          }
+        </div>
+      </article>
+    } @else if (systeme() === 'DND_2024' || systeme() === 'THE_ONE_RING_2E') {
       <article class="fiche" [attr.aria-label]="dnd() ? 'Fiche D&D' : 'Fiche Anneau Unique'">
         <header>
           <strong class="nom">{{ texte(f()['nom']) }}</strong>
@@ -330,6 +383,24 @@ export class FicheFinalisee {
   systeme = input.required<string>();
   labels = input<Record<string, string>>({});
   f = computed(() => objet(this.value()));
+  configurable = computed(() => donneesConfigurables(this.value()));
+  groupesConfigurables = computed(() => {
+    const fiche = this.configurable();
+    return [
+      {
+        id: 'caracteristique',
+        label: 'Caractéristiques',
+        action: 'Test de caractéristique : ',
+        champs: fiche?.attributes ?? [],
+      },
+      {
+        id: 'competence',
+        label: 'Compétences',
+        action: 'Test de compétence : ',
+        champs: fiche?.skills ?? [],
+      },
+    ];
+  });
   dnd = computed(() => this.systeme() === 'DND_2024');
   groupes = computed(() => (this.dnd() ? DND : ANNEAU));
   mecanique = computed(() => objet(this.f()['mecanique']));

@@ -101,22 +101,7 @@ import {
           La fiche finalisée est consultable. La modification après finalisation n’est pas encore
           proposée par le gestionnaire.
         </p>
-        @if (ficheConfigurable(); as configurable) {
-          <p>Version du système : {{ configurable.publication }}</p>
-          @for (groupe of groupesConfigurables(configurable); track groupe.id) {
-            <section class="rounded-lg border border-theme p-3">
-              <h4>{{ groupe.label }}</h4>
-              <dl>
-                @for (champ of groupe.champs; track champ.id) {
-                  <div class="flex justify-between gap-2">
-                    <dt>{{ champ.label }}</dt>
-                    <dd>{{ champ.value }}</dd>
-                  </div>
-                }
-              </dl>
-            </section>
-          }
-        } @else if (fiche(); as fiche) {
+        @if (fiche(); as fiche) {
           <app-fiche-finalisee
             [value]="fiche"
             [systeme]="creation.system"
@@ -497,7 +482,6 @@ export class FicheExterne {
   private desConfigurables = inject(TIRAGE_TEST, { optional: true });
   tirageDisponible = () => !!this.desConfigurables;
   configurable = computed(() => donneesConfigurables(this.creation()?.data));
-  ficheConfigurable = computed(() => donneesConfigurables(this.fiche()));
   nomConfigurable = signal('');
   tirageConfigurable = signal<{
     group: GroupeCreationConfigurable;
