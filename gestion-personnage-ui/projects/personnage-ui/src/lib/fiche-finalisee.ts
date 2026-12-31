@@ -331,6 +331,7 @@ const ANNEAU = [
 })
 export class FicheFinalisee {
   readonly referenceId = input<string | null>(null);
+  readonly testsActifs = input(true);
   private readonly port = inject(TIRAGE_TEST, { optional: true });
   private readonly api = inject(PERSONNAGE_API, { optional: true });
   private readonly actualisation = signal(0);
@@ -346,6 +347,7 @@ export class FicheFinalisee {
     this.systeme();
     this.referenceId();
     this.catalogue();
+    this.testsActifs();
     return null;
   });
 
@@ -356,7 +358,7 @@ export class FicheFinalisee {
       this.actualisation();
       this.catalogue.set(null);
       this.erreurCatalogue.set('');
-      if (!id || !this.port || !this.api) return;
+      if (!this.testsActifs() || !id || !this.port || !this.api) return;
       const api = new TestsPersonnageApi(this.api, id);
       const abonnement = defer(() => api.consulter())
         .pipe(take(1))

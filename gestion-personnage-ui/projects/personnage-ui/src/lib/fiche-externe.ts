@@ -107,6 +107,7 @@ import {
             [systeme]="creation.system"
             [labels]="libelles()"
             [referenceId]="creation.id"
+            [testsActifs]="testsActifs()"
           >
             <div inventaire-complement><ng-content select="[inventaire-complement]" /></div>
           </app-fiche-finalisee>
@@ -473,6 +474,7 @@ export class FicheExterne {
   nomCreation = computed(() => this.nom().trim() || this.nomSaisi().trim());
   systeme = input.required<string>();
   referenceId = input<string | null>(null);
+  testsActifs = input(true);
   referenceChange = output<ReferenceCreation>();
   finalized = output<ReferenceCreation>();
   saved = output<void>();

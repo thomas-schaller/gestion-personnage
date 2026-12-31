@@ -257,6 +257,22 @@ describe('Jets depuis une fiche finalisée via le serveur', () => {
     expect(page.querySelector('.resultat')?.textContent).toContain('Total : 99');
   });
 
+  it('désactive les tests dans une fiche intégrée sans supprimer les ports de tirage', async () => {
+    const tirer = vi.fn(() => of([[10]]));
+    const { f, page, appeler } = await fiche(dnd, 'DND_2024', tirer, [
+      definition('competence:ACROBATIES'),
+    ]);
+    f.componentRef.setInput('testsActifs', false);
+    await f.whenStable();
+    expect(page.querySelector('.bouton-jet')).toBeNull();
+    expect(page.querySelector('app-test-personnage')).toBeNull();
+    appeler.mockClear();
+    f.componentRef.setInput('referenceId', 'autre-fiche');
+    await f.whenStable();
+    expect(appeler).not.toHaveBeenCalled();
+    expect(tirer).not.toHaveBeenCalled();
+  });
+
   it('ne propose pas un test sans définition publiée', async () => {
     const { page } = await fiche(dnd, 'DND_2024', vi.fn(), []);
     expect(page.querySelector('.bouton-jet')).toBeNull();
