@@ -92,9 +92,11 @@ def configure_and_create(page):
     assert "DEMO" in public_ids()
 
     page.get_by_role("button", name="Personnages", exact=True).click()
-    page.get_by_label("Nom", exact=True).fill("Arthur UI")
-    page.get_by_label("Système").select_option("DEMO")
-    page.get_by_role("button", name="Ouvrir", exact=True).click()
+    form = page.locator("main > form")
+    expect(form).to_be_visible()
+    form.get_by_label("Nom", exact=True).fill("Arthur UI")
+    form.locator("select").select_option("DEMO")
+    form.get_by_role("button", name="Ouvrir", exact=True).click()
     with page.expect_response(lambda r: r.request.method == "POST"
                               and r.url.endswith("/api/v1" + CREATIONS)) as created:
         page.get_by_role("button", name="Commencer la création").click()
@@ -217,8 +219,10 @@ def after(page, state):
         assert call("GET", ADMIN + f"/versions/{version['number']}") == version
     # Une reprise par référence doit rester liée à sa publication originelle.
     page.goto(BASE)
-    page.get_by_label("Identifiant de création (facultatif)").fill(state["draft"]["id"])
-    page.get_by_role("button", name="Ouvrir", exact=True).click()
+    form = page.locator("main > form")
+    expect(form).to_be_visible()
+    form.get_by_label("Identifiant de création (facultatif)").fill(state["draft"]["id"])
+    form.get_by_role("button", name="Ouvrir", exact=True).click()
     expect(page.get_by_text("Version du système : 1", exact=True)).to_be_visible()
     expect(page.get_by_text("Exploration : 40", exact=True)).to_be_visible()
     page.get_by_role("button", name="Finaliser le personnage").click()
