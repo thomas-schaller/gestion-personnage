@@ -1,0 +1,211 @@
+<section aria-labelledby="titre-catalogue">
+  <header class="entete">
+    <div>
+      <h2 id="titre-catalogue">Catalogue de règles</h2>
+      <p>Les règles enregistrées peuvent être associées à plusieurs systèmes de jeu.</p>
+    </div>
+    <div class="actions">
+      <button type="button" (click)="charger()" [disabled]="chargement() || occupe()">
+        Recharger le catalogue
+      </button>
+      <button
+        type="button"
+        class="primaire"
+        (click)="ajouter()"
+        [disabled]="chargement() || occupe() || !capacites().length"
+      >
+        Ajouter une règle
+      </button>
+    </div>
+  </header>
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+  @if (succes()) {
+    <p class="succes" role="status">{{ succes() }}</p>
+  }
+  @if (chargement()) {
+    <p role="status">Chargement du catalogue…</p>
+  }
+  <div class="colonnes">
+    <div class="liste">
+      <div class="filtres">
+        <label>
+          Rechercher
+          <input
+            type="search"
+            [value]="recherche()"
+            (input)="recherche.set($event.target.value)"
+            placeholder="Nom ou identifiant"
+          />
+        </label>
+        <label>
+          Catégorie
+          <select #categorieSelect (change)="categorie.set(categorieSelect.value)">
+            <option value="" [selected]="!categorie()">Toutes</option>
+            @for (c of categories(); track c) {
+              <option [value]="c" [selected]="categorie() === c">{{ libelleCategorie(c) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      @if (!chargement() && !filtrees().length) {
+        <p>Aucune règle à afficher.</p>
+      }
+      <ul class="regles">
+        @for (regle of filtrees(); track regle.id) {
+          <li>
+            <button
+              type="button"
+              class="regle"
+              [class.selectionnee]="brouillon()?.id === regle.id && brouillon()?.version !== null"
+              [attr.aria-pressed]="brouillon()?.id === regle.id && brouillon()?.version !== null"
+              [disabled]="occupe() || chargement()"
+              (click)="selectionner(regle)"
+            >
+              <strong>{{ regle.name }}</strong>
+              <span>{{ regle.id }} · {{ libelleCategorie(regle.category) }}</span>
+              <small>{{ libelleType(regle.type) }}</small>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+    @if (brouillon(); as b) {
+      <div class="editeur">
+        <h3>{{ b.version === null ? 'Nouvelle règle' : 'Modifier la règle' }}</h3>
+        <form novalidate (submit)="$event.preventDefault(); enregistrer()">
+          <fieldset [disabled]="occupe() || chargement()">
+            <label>
+              Identifiant
+              <input
+                required
+                maxlength="255"
+                pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,254}"
+                [readOnly]="b.version !== null"
+                [value]="b.id"
+                (input)="changerIdentifiant($event.target.value)"
+              />
+            </label>
+            @if (b.version === null) {
+              <small>Lettres, chiffres, tirets et underscores. Identifiant non modifiable.</small>
+            }
+            <label>
+              Nom
+              <input required [value]="b.name" (input)="changerNom($event.target.value)" />
+            </label>
+            <label>
+              Mécanique
+              <select #typeSelect required (change)="changerType(typeSelect.value)">
+                <option value="" [selected]="!b.type">Sélectionner une mécanique</option>
+                @for (c of capacites(); track c.type) {
+                  <option [value]="c.type" [selected]="b.type === c.type">
+                    {{ libelleType(c.type) }} — {{ libelleCategorie(c.category) }}
+                  </option>
+                }
+              </select>
+            </label>
+            @if (capacite(); as c) {
+              <p class="categorie">{{ libelleCategorie(c.category) }}</p>
+            }
+            @for (champ of champs(); track champ[0]) {
+              <label>
+                {{ libelleParametre(champ[0]) }}
+                @if (champ[1].allowedValues; as valeurs) {
+                  <select
+                    #parametreSelect
+                    required
+                    (change)="changerParametre(champ[0], parametreSelect.value)"
+                  >
+                    <option value="" [selected]="!b.parameters[champ[0]]">Sélectionner</option>
+                    @for (valeur of valeurs; track valeur) {
+                      <option [value]="valeur" [selected]="b.parameters[champ[0]] === '' + valeur">
+                        {{ valeur }}
+                      </option>
+                    }
+                  </select>
+                } @else {
+                  <input
+                    type="number"
+                    step="1"
+                    required
+                    [attr.min]="champ[1].minimum ?? null"
+                    [attr.max]="champ[1].maximum ?? null"
+                    (input)="changerParametre(champ[0], $event.target.value)"
+                  />
+                }
+              </label>
+            }
+          </fieldset>
+          <div class="actions">
+            <button
+              type="submit"
+              class="primaire"
+              [disabled]="!valide() || occupe() || chargement() || conflit()"
+            >
+              Enregistrer
+            </button>
+            <button type="button" (click)="fermer()" [disabled]="occupe() || chargement()">
+              Fermer
+            </button>
+          </div>
+        </form>
+        @if (b.version !== null) {
+          <section class="references" aria-label="Systèmes utilisant la règle">
+            <h4>Systèmes utilisant la règle</h4>
+            @if (references(); as refs) {
+              @if (refs.length) {
+                <ul>
+                  @for (ref of refs; track ref) {
+                    <li>{{ ref }}</li>
+                  }
+                </ul>
+                <p>Retirez ces associations avant de supprimer la règle.</p>
+              } @else {
+                <p>Aucune configuration de travail ne référence cette règle.</p>
+              }
+            } @else if (erreurReferences()) {
+              <p role="alert">Impossible de vérifier les références.</p>
+              <button type="button" (click)="relireReferences()">Réessayer</button>
+            } @else {
+              <p role="status">Vérification des références…</p>
+            }
+            @if (confirmation()) {
+              <div class="confirmation">
+                <p>Supprimer définitivement cette règle ? Son identifiant restera réservé.</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="danger"
+                    [disabled]="!supprimable()"
+                    (click)="supprimer()"
+                  >
+                    Confirmer la suppression
+                  </button>
+                  <button type="button" [disabled]="occupe()" (click)="confirmation.set(false)">
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="danger"
+                [disabled]="!supprimable() || chargement()"
+                (click)="demanderSuppression()"
+              >
+                Supprimer la règle
+              </button>
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      <p class="vide">Sélectionnez une règle ou ajoutez-en une.</p>
+    }
+  </div>
+  <p class="note">
+    Les règles des systèmes historiques D&D et L’Anneau Unique restent gérées par leurs
+    implémentations Java.
+  </p>
+</section>

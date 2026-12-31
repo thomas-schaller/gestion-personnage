@@ -3,3 +3,5 @@ export * from './lib/ports';
 export * from './lib/http-adapter';
 export * from './lib/tests-personnage';
 export * from './lib/tests-personnage-api';
+
+export * from './lib/administration-regles';

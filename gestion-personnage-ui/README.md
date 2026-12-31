@@ -118,3 +118,24 @@ l'orchestration selon qu'il s'agit d'un PJ ou PNJ.
 Le périmètre métier reste celui de l'ADR-0026 : caractéristiques, compétences et
 sauvegardes D&D ; compétences communes de l'Anneau Unique. Les effets spéciaux,
 la dépense de ressources et le suivi persistant des états restent hors périmètre.
+
+### Catalogue de règles configurables (ADR-0027)
+
+Dans l’application autonome, ouvrir **Catalogue de règles** pour consulter,
+filtrer, créer et modifier les règles du serveur. L’éditeur utilise les
+capacités de `GET /api/v1/admin/rule-types` : les paramètres sont générés
+selon la mécanique sélectionnée, sans saisie de code ou de JSON.
+
+Les versions techniques sont transmises lors des modifications et suppressions.
+Un conflit interdit toute nouvelle sauvegarde de la saisie périmée jusqu’à
+relecture explicite du catalogue. La suppression nécessite une confirmation et
+des références de travail vérifiées ; le serveur contrôle à nouveau ces
+références au moment de la suppression. Les publications antérieures restent
+autonomes. Une règle supprimée ne peut pas réutiliser son ancien identifiant.
+
+Le contrat `AdministrationRegles` de core utilise le port HTTP existant ;
+l’écran reste dans personnage-app et n’est pas embarqué dans carnet-aventure.
+Les règles Java historiques ne sont pas modifiables depuis ce catalogue.
+Les systèmes configurables ne sont pas encore proposés pour créer une fiche :
+leur écran de configuration et leur parcours de création sont des lots distincts.
+L’API d’administration doit rester dans un déploiement local ou protégé.

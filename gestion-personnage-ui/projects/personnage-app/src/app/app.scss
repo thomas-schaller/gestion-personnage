@@ -21,3 +21,14 @@ button {
   font: inherit;
   padding: 0.5rem;
 }
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+
+  button[aria-pressed='true'] {
+    font-weight: bold;
+    border-bottom: 3px solid #245c46;
+  }
+}
