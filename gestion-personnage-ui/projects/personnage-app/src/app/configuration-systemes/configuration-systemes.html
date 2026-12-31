@@ -1,0 +1,377 @@
+<section aria-labelledby="titre-systemes">
+  <header class="entete">
+    <h2 id="titre-systemes">Systèmes de jeu</h2>
+    <div class="actions">
+      <button type="button" [disabled]="occupe() || chargement()" (click)="charger()">
+        Recharger le catalogue
+      </button>
+      <button
+        type="button"
+        class="primaire"
+        [disabled]="occupe() || chargement()"
+        (click)="ajouter()"
+      >
+        Ajouter un système
+      </button>
+    </div>
+  </header>
+  @if (erreur()) {
+    <p class="erreur" role="alert">{{ erreur() }}</p>
+  }
+  @if (succes()) {
+    <p class="succes" role="status">{{ succes() }}</p>
+  }
+  @if (chargement()) {
+    <p role="status">Chargement des systèmes et des règles…</p>
+  }
+  <div class="colonnes">
+    <div class="liste">
+      <label>
+        Rechercher
+        <input type="search" [value]="recherche()" (input)="recherche.set($event.target.value)" />
+      </label>
+      @if (!chargement() && !filtres().length) {
+        <p>Aucun système à afficher.</p>
+      }
+      <ul class="systemes">
+        @for (systeme of filtres(); track systeme.id) {
+          <li>
+            <button
+              type="button"
+              class="systeme"
+              [class.selectionnee]="selection()?.id === systeme.id"
+              [attr.aria-pressed]="selection()?.id === systeme.id"
+              [disabled]="occupe() || chargement()"
+              (click)="selectionner(systeme)"
+            >
+              <strong>{{ systeme.name }}</strong>
+              <span>{{ systeme.id }}</span>
+              <small
+                >{{ libelleStatut(systeme) }}
+                @if (systeme.publishedVersion) {
+                  · v{{ systeme.publishedVersion }}
+                }
+              </small>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+    @if (brouillon(); as b) {
+      <div class="editeur">
+        <h3>{{ selection() ? b.name : 'Nouveau système' }}</h3>
+        @if (selection(); as s) {
+          <p>
+            {{ libelleStatut(s) }}
+            @if (s.publishedVersion) {
+              · Dernière publication : v{{ s.publishedVersion }}
+            }
+          </p>
+        }
+        @if (selection()?.readOnly) {
+          <p>Ce système historique est géré par Java et ne peut pas être configuré ici.</p>
+          <button type="button" (click)="fermer()">Fermer</button>
+        } @else {
+          <form novalidate (submit)="$event.preventDefault(); enregistrer()">
+            <fieldset [disabled]="!modifiable() || occupe() || chargement()">
+              <div class="identite">
+                <label
+                  >Identifiant
+                  <input
+                    required
+                    maxlength="32"
+                    [readOnly]="!!selection()"
+                    [value]="b.id"
+                    (input)="changerIdentifiant($event.target.value)"
+                  />
+                </label>
+                <label
+                  >Nom
+                  <input required [value]="b.name" (input)="changerNom($event.target.value)" />
+                </label>
+              </div>
+              @if (!selection()) {
+                <small
+                  >Identifiant stable : lettre majuscule, chiffres et underscores (32 caractères
+                  maximum).</small
+                >
+              }
+              @for (groupe of groupes; track groupe.cle) {
+                <section class="groupe">
+                  <div class="entete">
+                    <h4>{{ groupe.titre }}</h4>
+                    @if (modifiable()) {
+                      <button type="button" (click)="ajouterChamp(groupe.cle)">
+                        Ajouter {{ groupe.singulier }}
+                      </button>
+                    }
+                  </div>
+                  @if (!b[groupe.cle].length) {
+                    <p>Aucun champ défini.</p>
+                  }
+                  @for (champ of b[groupe.cle]; track $index; let i = $index) {
+                    <div class="champ">
+                      <div class="entete">
+                        <strong>{{ champ.label || 'Champ ' + (i + 1) }}</strong>
+                        @if (modifiable()) {
+                          <button
+                            type="button"
+                            class="danger"
+                            (click)="retirerChamp(groupe.cle, i)"
+                          >
+                            Retirer
+                          </button>
+                        }
+                      </div>
+                      <div class="identite">
+                        <label
+                          >Identifiant
+                          <input
+                            required
+                            [value]="champ.id"
+                            (input)="changerChamp(groupe.cle, i, 'id', $event.target.value)"
+                          />
+                        </label>
+                        <label
+                          >Libellé
+                          <input
+                            required
+                            [value]="champ.label"
+                            (input)="changerChamp(groupe.cle, i, 'label', $event.target.value)"
+                          />
+                        </label>
+                        <label
+                          >Minimum
+                          <input
+                            type="number"
+                            step="1"
+                            required
+                            [value]="champ.minimum"
+                            (input)="changerChamp(groupe.cle, i, 'minimum', $event.target.value)"
+                          />
+                        </label>
+                        <label
+                          >Maximum
+                          <input
+                            type="number"
+                            step="1"
+                            required
+                            [value]="champ.maximum"
+                            (input)="changerChamp(groupe.cle, i, 'maximum', $event.target.value)"
+                          />
+                        </label>
+                      </div>
+                      <label
+                        >Règle de création
+                        <select
+                          #creationSelect
+                          (change)="
+                            changerChamp(groupe.cle, i, 'creationRule', creationSelect.value)
+                          "
+                        >
+                          <option value="" [selected]="!champ.creationRule">Non associée</option>
+                          @if (
+                            champ.creationRule &&
+                            !associationCompatible('CREATION', champ.creationRule)
+                          ) {
+                            <option [value]="champ.creationRule" selected>
+                              Incompatible : {{ champ.creationRule }}
+                            </option>
+                          }
+                          @for (r of creation(); track r.id) {
+                            <option [value]="r.id" [selected]="champ.creationRule === r.id">
+                              {{ r.name }} ({{ r.id }})
+                            </option>
+                          }
+                        </select>
+                      </label>
+                      @if (
+                        champ.creationRule && !associationCompatible('CREATION', champ.creationRule)
+                      ) {
+                        <p class="erreur">
+                          Association de création incompatible : {{ champ.creationRule }}
+                        </p>
+                      }
+                      <label
+                        >Règle de test
+                        <select
+                          #testSelect
+                          (change)="changerChamp(groupe.cle, i, 'testRule', testSelect.value)"
+                        >
+                          <option value="" [selected]="!champ.testRule">Non associée</option>
+                          @if (
+                            champ.testRule &&
+                            !associationCompatible(
+                              groupe.cle === 'attributes' ? 'ATTRIBUTE_TEST' : 'SKILL_TEST',
+                              champ.testRule
+                            )
+                          ) {
+                            <option [value]="champ.testRule" selected>
+                              Incompatible : {{ champ.testRule }}
+                            </option>
+                          }
+                          @for (r of tests(groupe.cle); track r.id) {
+                            <option [value]="r.id" [selected]="champ.testRule === r.id">
+                              {{ r.name }} ({{ r.id }})
+                            </option>
+                          }
+                        </select>
+                      </label>
+                      @if (
+                        champ.testRule &&
+                        !associationCompatible(
+                          groupe.cle === 'attributes' ? 'ATTRIBUTE_TEST' : 'SKILL_TEST',
+                          champ.testRule
+                        )
+                      ) {
+                        <p class="erreur">
+                          Association de test incompatible : {{ champ.testRule }}
+                        </p>
+                      }
+                    </div>
+                  }
+                </section>
+              }
+            </fieldset>
+            <div class="actions">
+              @if (modifiable()) {
+                <button
+                  type="submit"
+                  class="primaire"
+                  [disabled]="!valide() || !modifie() || aRelire() || occupe() || chargement()"
+                >
+                  Enregistrer le brouillon
+                </button>
+              }
+              <button type="button" [disabled]="occupe() || chargement()" (click)="fermer()">
+                Fermer
+              </button>
+            </div>
+          </form>
+          @if (modifiable()) {
+            <section class="publication">
+              <h4>Publication</h4>
+              @if (!associationsCompletes()) {
+                <p>
+                  Configuration incomplète : renseignez les caractéristiques, compétences et leurs
+                  règles avant publication.
+                </p>
+              } @else if (modifie()) {
+                <p>Enregistrez d’abord les modifications de travail.</p>
+              } @else {
+                <p>
+                  La publication crée une version immuable. Les sauvegardes de brouillon ne créent
+                  pas de version publiée.
+                </p>
+              }
+              @if (confirmation() === 'publish') {
+                <p>Publier cette configuration et les règles actuellement associées ?</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="primaire"
+                    [disabled]="!peutPublier()"
+                    (click)="publier()"
+                  >
+                    Confirmer la publication
+                  </button>
+                  <button type="button" (click)="confirmation.set(null)">Annuler</button>
+                </div>
+              } @else if (confirmation() === 'archive') {
+                <p>Archiver définitivement ce système ? Ses publications resteront consultables.</p>
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="danger"
+                    [disabled]="!peutArchiver()"
+                    (click)="archiver()"
+                  >
+                    Confirmer l’archivage
+                  </button>
+                  <button type="button" (click)="confirmation.set(null)">Annuler</button>
+                </div>
+              } @else {
+                <div class="actions">
+                  <button
+                    type="button"
+                    class="primaire"
+                    [disabled]="!peutPublier()"
+                    (click)="demanderPublication()"
+                  >
+                    Publier une version
+                  </button>
+                  <button
+                    type="button"
+                    class="danger"
+                    [disabled]="!peutArchiver()"
+                    (click)="demanderArchivage()"
+                  >
+                    Archiver le système
+                  </button>
+                </div>
+              }
+            </section>
+          }
+          @if (selection()?.publishedVersion; as derniere) {
+            <section class="publication">
+              <h4>Versions publiées</h4>
+              <label
+                >Numéro de version (1 à {{ derniere }})
+                <input
+                  type="number"
+                  min="1"
+                  [max]="derniere"
+                  step="1"
+                  [value]="numero()"
+                  (input)="numero.set($event.target.value)"
+                />
+              </label>
+              <button
+                type="button"
+                [disabled]="occupe() || lecturePublication()"
+                (click)="lirePublication()"
+              >
+                Consulter la version
+              </button>
+              @if (lecturePublication()) {
+                <p role="status">Lecture de la publication…</p>
+              }
+            </section>
+          }
+          @if (instantane(); as publication) {
+            <section class="publication">
+              <h4>{{ publication.name }} — Version {{ publication.number }}</h4>
+              <p>Instantané publié, indépendant du catalogue actuel.</p>
+              @for (groupe of groupes; track groupe.cle) {
+                <h5>{{ groupe.titre }}</h5>
+                <ul>
+                  @for (champ of publication[groupe.cle]; track champ.id) {
+                    <li>
+                      {{ champ.label }} ({{ champ.minimum }} à {{ champ.maximum }}) — création :
+                      {{ champ.creationRule }}, test : {{ champ.testRule }}
+                    </li>
+                  }
+                </ul>
+              }
+              <h5>Règles de la publication</h5>
+              <ul>
+                @for (regle of publication.rules; track regle.id) {
+                  <li>
+                    {{ regle.name }} ({{ regle.id }}) —
+                    {{ descriptionParametres(regle.parameters) }}
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+      </div>
+    } @else {
+      <p>Sélectionnez un système ou ajoutez-en un.</p>
+    }
+  </div>
+  <p>
+    Les systèmes configurables ne sont pas encore proposés à la création de personnages ni dans le
+    carnet d’aventure.
+  </p>
+</section>

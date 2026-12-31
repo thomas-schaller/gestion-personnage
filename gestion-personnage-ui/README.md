@@ -139,3 +139,23 @@ Les règles Java historiques ne sont pas modifiables depuis ce catalogue.
 Les systèmes configurables ne sont pas encore proposés pour créer une fiche :
 leur écran de configuration et leur parcours de création sont des lots distincts.
 L’API d’administration doit rester dans un déploiement local ou protégé.
+
+### Configuration des systèmes de jeu (ADR-0027)
+
+L’onglet **Systèmes de jeu** utilise le client `AdministrationSystemes` dans
+personnage-core et le catalogue des règles. Les systèmes historiques sont
+consultables en lecture seule. Un système configurable possède un brouillon
+éditable avec caractéristiques, compétences, bornes et associations aux règles
+de création et de test. L'interface filtre les règles par catégorie ; le serveur
+reste responsable de la validation des combinaisons et des bornes.
+
+Une sauvegarde modifie seulement la révision technique. Une publication,
+confirmée séparément sur une configuration enregistrée, crée un instantané
+métier immuable. Le numéro publié et la révision technique sont distincts.
+L'écran relit le système après publication et interdit de republier tant
+qu'une relecture ayant échoué n'a pas été rétablie. Les instantanés anciens
+restent consultables, y compris après archivage du système.
+
+Ce lot ne rend pas les systèmes configurables sélectionnables lors de la
+création des personnages : le parcours générique et son intégration au
+catalogue public restent à implémenter.
