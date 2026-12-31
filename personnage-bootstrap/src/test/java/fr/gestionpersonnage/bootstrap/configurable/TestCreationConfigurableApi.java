@@ -70,13 +70,54 @@ class TestCreationConfigurableApi {
                 .andExpect(status().isConflict());
         mvc.perform(put(self + "/identity").contentType("application/json").content("{\"version\":1,\"name\":\"Arthur\"}"))
                 .andExpect(status().isOk());
+        mvc.perform(get(self + "/tests")).andExpect(status().isUnprocessableContent());
+        mvc.perform(post(self + "/configurable/finalize").contentType("application/json").content("{\"version\":2}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("FINALIZED"));
+        String attribut = "{\"version\":3,\"test\":\"caracteristique:FORCE\",\"options\":{\"difficulte\":\"21\"}}";
+        String competence = "{\"version\":3,\"test\":\"competence:FORCE\",\"options\":{}}";
+        mvc.perform(get(self + "/tests")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(3))
+                .andExpect(jsonPath("$.tests[0].id").value("caracteristique:FORCE"))
+                .andExpect(jsonPath("$.tests[0].options[0].defaut").value("15"))
+                .andExpect(jsonPath("$.tests[1].id").value("competence:FORCE"));
+        mvc.perform(post(self + "/tests/prepare").contentType("application/json").content(attribut))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groupes[0].faces").value(20));
+        mvc.perform(post(self + "/tests/prepare").contentType("application/json").content(competence))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groupes[0].faces").value(100));
+        configurations.modifierRegle(new RegleConfigurable("D20", "D20 modifié", new RegleConfigurable.ContreDifficulte(100, 50)), 0);
         configurations.modifierRegle(new RegleConfigurable("FIXE", "Fixe", new RegleConfigurable.ValeurFixe(60)), 0);
         configurations.publier("DEMO", 1);
         configurations.archiver("DEMO", 2);
         mvc.perform(get(SYSTEMS)).andExpect(jsonPath("$[?(@.system == 'DEMO')]").isEmpty());
         mvc.perform(get(self + "/guide")).andExpect(jsonPath("$.options.publication").value(1));
-        mvc.perform(post(self + "/configurable/finalize").contentType("application/json").content("{\"version\":2}"))
-                .andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("FINALIZED"));
+        mvc.perform(post(self + "/tests/prepare").contentType("application/json").content(attribut))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.groupes[0].faces").value(20));
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + attribut + ",\"des\":[[6]]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(21))
+                .andExpect(jsonPath("$.reussite").value(true)).andExpect(jsonPath("$.details.bonusFiche").value("15"));
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + attribut + ",\"des\":[[5]]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reussite").value(false));
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + competence + ",\"des\":[[40]]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reussite").value(true));
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + competence + ",\"des\":[[41]]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.reussite").value(false));
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + competence + ",\"des\":[[40.5]]}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + competence + ",\"des\":[[101]]}"))
+                .andExpect(status().isUnprocessableContent());
+        mvc.perform(post(self + "/tests/prepare").contentType("application/json")
+                .content(attribut.replace("\"version\":3", "\"version\":2")))
+                .andExpect(status().isConflict());
+        mvc.perform(post(self + "/tests/resolve").contentType("application/json")
+                .content("{\"demande\":" + competence.replace("\"version\":3", "\"version\":2") + ",\"des\":[[40]]}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get(self + "/tests")).andExpect(jsonPath("$.version").value(3));
         mvc.perform(get(self + "/configurable/sheet")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Arthur")).andExpect(jsonPath("$.skills[0].value").value(40))
                 .andExpect(jsonPath("$.attributes[0].value").value(15));

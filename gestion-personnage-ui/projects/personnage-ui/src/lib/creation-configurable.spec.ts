@@ -111,6 +111,13 @@ describe('Création configurable via les ports', () => {
         return of(creation);
       }
       if (lien.href.endsWith('/sheet')) return of(creation.data);
+      if (lien.href.endsWith('/tests'))
+        return of({
+          version: 2,
+          tests: [
+            { id: 'competence:FORCE', libelle: 'Forcer', categorie: 'Compétences', options: [] },
+          ],
+        });
       throw new Error(lien.href);
     });
     TestBed.configureTestingModule({
@@ -152,5 +159,8 @@ describe('Création configurable via les ports', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.textContent).toContain('Fiche finalisée');
     expect(bouton('Lancer les dés')).toBeUndefined();
+    expect(
+      fixture.nativeElement.querySelector('[aria-label="Test de compétence : Forcer"]'),
+    ).not.toBeNull();
   });
 });

@@ -21,7 +21,7 @@ import java.util.Map;
 /** Projection HTTP de la publication et de l'état métier, sans recalcul des règles. */
 public final class DecouverteConfigurable {
     private static final String BASE = "/api/v1/character-creations";
-    private static final List<String> LIMITES = List.of("Création initiale ; tests de jeu et édition après finalisation non disponibles.");
+    private static final List<String> LIMITES = List.of("Création initiale et tests de caractéristiques et compétences ; édition après finalisation non disponible.");
 
     private DecouverteConfigurable() { }
 

@@ -7,6 +7,9 @@ import fr.gestionpersonnage.domain.FichePersonnage;
 import fr.gestionpersonnage.domain.anneauunique2.*;
 import fr.gestionpersonnage.domain.dnd52.*;
 import fr.gestionpersonnage.domain.creation.StatutCreationPersonnage;
+import fr.gestionpersonnage.domain.configurable.CreationPersonnageConfigurable;
+import fr.gestionpersonnage.domain.configurable.FichePersonnageConfigurable;
+import fr.gestionpersonnage.domain.configurable.TestsConfigurables;
 import fr.gestionpersonnage.domain.test.*;
 import java.util.*;
 import static fr.gestionpersonnage.domain.ViolationRegles.require;
@@ -28,6 +31,9 @@ public final class ServiceTestsPersonnages {
     private FicheVersionnee charger(UUID id) {
         var creation = creations.get(id);
         require(creation.status() == StatutCreationPersonnage.FINALIZED, "Finalisez la fiche avant de préparer un test.");
+        if (creation instanceof CreationPersonnageConfigurable configurable) {
+            return new FicheVersionnee(creation.version(), configurable.finaliser());
+        }
         FichePersonnage fiche = switch (creation.system().identifiant()) {
             case "DND_2024" -> dnd.trouver(id).orElseThrow(() -> new fr.gestionpersonnage.domain.ViolationRegles("Fiche finalisée introuvable.")).fiche();
             case "THE_ONE_RING_2E" -> anneau.trouver(id).orElseThrow(() -> new fr.gestionpersonnage.domain.ViolationRegles("Fiche finalisée introuvable.")).fiche();
@@ -38,6 +44,7 @@ public final class ServiceTestsPersonnages {
     public Catalogue consulter(UUID id) {
         var f = charger(id);
         var tests = switch (f.fiche()) {
+            case FichePersonnageConfigurable fiche -> TestsConfigurables.disponibles(fiche);
             case FichePersonnageDD52 fiche -> TestsDD52.disponibles(fiche);
             case FichePersonnageAnneauUnique2 fiche -> TestsAnneauUnique.disponibles(fiche);
             default -> throw new fr.gestionpersonnage.domain.ViolationRegles("Système non pris en charge.");
@@ -57,6 +64,7 @@ public final class ServiceTestsPersonnages {
         var f = charger(id);
         if (f.version() != demande.version()) throw new ConflitVersion();
         return switch (f.fiche()) {
+            case FichePersonnageConfigurable fiche -> TestsConfigurables.preparer(fiche, demande.test(), demande.options());
             case FichePersonnageDD52 fiche -> TestsDD52.preparer(fiche, demande.test(), demande.options());
             case FichePersonnageAnneauUnique2 fiche -> TestsAnneauUnique.preparer(fiche, demande.test(), demande.options());
             default -> throw new fr.gestionpersonnage.domain.ViolationRegles("Système non pris en charge.");

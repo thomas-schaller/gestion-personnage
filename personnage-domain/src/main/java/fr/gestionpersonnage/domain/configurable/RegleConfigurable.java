@@ -66,7 +66,9 @@ public record RegleConfigurable(String identifiant, String nom, Mecanique mecani
         public TestPrepare preparer(int competence) {
             return new TestPrepare(groupeUnique(faces), des -> {
                 int total = des.getFirst().getFirst();
-                return resultat(total, total <= competence, competence);
+                return new TestPrepare.Resultat(total, total <= competence,
+                        "Jet " + total + " / seuil " + competence + " : " + (total <= competence ? "Réussite" : "Échec"),
+                        Map.of("seuil", Integer.toString(competence), "des", Integer.toString(total)));
             });
         }
     }
@@ -83,7 +85,13 @@ public record RegleConfigurable(String identifiant, String nom, Mecanique mecani
                 } catch (ArithmeticException ex) {
                     throw new ViolationRegles("Total du test hors limites.");
                 }
-                return resultat(total, total >= seuil, seuil);
+                int de = des.getFirst().getFirst();
+                boolean reussite = total >= seuil;
+                return new TestPrepare.Resultat(total, reussite,
+                        "Jet " + de + " + valeur " + caracteristique + " = " + total + " / difficulté " + seuil
+                                + " : " + (reussite ? "Réussite" : "Échec"),
+                        Map.of("seuil", Integer.toString(seuil), "des", Integer.toString(de),
+                                "bonusFiche", Integer.toString(caracteristique)));
             });
         }
     }
@@ -96,8 +104,4 @@ public record RegleConfigurable(String identifiant, String nom, Mecanique mecani
         return List.of(new TestPrepare.Groupe(faces, 1));
     }
 
-    private static TestPrepare.Resultat resultat(int total, boolean reussite, int seuil) {
-        return new TestPrepare.Resultat(total, reussite, reussite ? "Réussite" : "Échec",
-                Map.of("seuil", Integer.toString(seuil)));
-    }
 }
