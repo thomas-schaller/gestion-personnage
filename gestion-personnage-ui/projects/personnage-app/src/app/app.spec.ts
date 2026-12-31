@@ -1,14 +1,34 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
+import {
+  provideHttpClientTesting,
+  HttpTestingController,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { appConfig } from './app.config';
-import { Action, Creation, Guide } from '@thomas-schaller/personnage-core';
+import { Action, Creation, Guide, PERSONNAGE_API } from '@thomas-schaller/personnage-core';
 import { App } from './app';
+import { of } from 'rxjs';
 describe('Personnage-app', () => {
   it('demande le nom ou une référence avant d’ouvrir le parcours', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PERSONNAGE_API,
+          useValue: {
+            appeler: () =>
+              of([
+                { system: 'DND_2024', name: 'D&D' },
+                { system: 'DEMO', name: 'Démo' },
+              ]),
+          },
+        },
+      ],
+    });
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const bouton = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(bouton.disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Démo');
     fixture.componentInstance.nom.set('Arthur');
     fixture.detectChanges();
     expect(bouton.disabled).toBe(false);
@@ -85,6 +105,8 @@ describe('Application autonome avec ses adaptateurs réels', () => {
     const fixture = TestBed.createComponent(App);
     fixture.componentInstance.reference.set('c');
     fixture.detectChanges();
+    http.expectOne(window.location.origin + '/api/v1/rule-systems').flush([guide]);
+    fixture.detectChanges();
     (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.expectOne(window.location.origin + self).flush(creation);
@@ -124,5 +146,90 @@ describe('Application autonome avec ses adaptateurs réels', () => {
     expect(fixture.nativeElement.textContent).toContain('6 + 5 + 4 + 1 → 15');
     http.expectNone((r) => r.method !== 'GET');
     expect(fixture.nativeElement.querySelector('button[type=submit]').disabled).toBe(true);
+  });
+  it('sélectionne un système publié et transmet les dés bruts du Dice Roller au brouillon générique', async () => {
+    const guideGenerique: Guide = {
+      system: 'DEMO',
+      name: 'Démo',
+      links: {},
+      actions: {},
+      limitations: [],
+      steps: [],
+    };
+    const roll: Action = {
+      id: 'roll-field',
+      label: 'Lancer',
+      href: self + '/configurable/roll',
+      method: 'PUT',
+      defaults: { version: 0 },
+      available: true,
+    };
+    const generique: Creation = {
+      ...creation,
+      system: 'DEMO',
+      version: 0,
+      actions: { 'roll-field': roll },
+      data: {
+        family: 'CONFIGURABLE',
+        name: 'Arthur',
+        system: 'DEMO',
+        publication: 1,
+        attributes: [
+          { id: 'FORCE', label: 'Force', value: null, roll: { faces: 6, quantity: 4 }, dice: [] },
+        ],
+        skills: [{ id: 'EXP', label: 'Exploration', value: 40, roll: null, dice: [] }],
+      },
+    };
+    const fixture = TestBed.createComponent(App);
+    fixture.componentInstance.reference.set('c');
+    fixture.detectChanges();
+    http.expectOne(window.location.origin + '/api/v1/rule-systems').flush([guide, guideGenerique]);
+    fixture.componentInstance.systeme.set('DEMO');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    http.expectOne(window.location.origin + self).flush(generique);
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(window.location.origin + self + '/guide').flush(guideGenerique);
+    await fixture.whenStable();
+    const bouton = Array.from<HTMLButtonElement>(
+      fixture.nativeElement.querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Lancer les dés'))!;
+    bouton.click();
+    const des = http.expectOne('/api/v1/rolls');
+    expect(des.request.body).toEqual({ groups: [{ faces: 6, quantity: 4, modifier: 0 }] });
+    des.flush({ groups: [{ faces: 6, values: [6, 5, 4, 1], modifier: 0, total: 16 }], total: 16 });
+    let mutation: TestRequest | undefined;
+    await vi.waitFor(() => {
+      mutation = http.expectOne(window.location.origin + self + '/configurable/roll');
+    });
+    expect(mutation!.request.body).toEqual({
+      version: 0,
+      group: 'CARACTERISTIQUES',
+      field: 'FORCE',
+      dice: [6, 5, 4, 1],
+    });
+    mutation!.flush({
+      ...generique,
+      version: 1,
+      data: {
+        ...(generique.data as object),
+        attributes: [
+          {
+            id: 'FORCE',
+            label: 'Force',
+            value: 15,
+            roll: { faces: 6, quantity: 4 },
+            dice: [6, 5, 4, 1],
+          },
+        ],
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    http.expectOne(window.location.origin + self + '/guide').flush(guideGenerique);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Force : 15');
   });
 });

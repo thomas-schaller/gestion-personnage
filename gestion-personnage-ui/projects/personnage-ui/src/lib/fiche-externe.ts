@@ -32,6 +32,10 @@ import {
   PERSONNAGE_API,
   TIRAGE_CARACTERISTIQUES,
   ReferenceCreation,
+  TIRAGE_TEST,
+  donneesConfigurables,
+  GroupeCreationConfigurable,
+  ChampCreationConfigurable,
 } from '@thomas-schaller/personnage-core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { depenseExperience } from './choix-anneau-unique';
@@ -77,7 +81,7 @@ import {
     @if (erreur() && !action()) {
       <div #erreurChargement class="retour-erreur" role="alert" tabindex="-1">
         <p>{{ erreur() }}</p>
-        @if (rechargementUtile()) {
+        @if (rechargementUtile() && !tirageConfigurable()) {
           <button type="button" (click)="charger()" [disabled]="busy()">
             Réessayer le chargement
           </button>
@@ -97,7 +101,22 @@ import {
           La fiche finalisée est consultable. La modification après finalisation n’est pas encore
           proposée par le gestionnaire.
         </p>
-        @if (fiche(); as fiche) {
+        @if (ficheConfigurable(); as configurable) {
+          <p>Version du système : {{ configurable.publication }}</p>
+          @for (groupe of groupesConfigurables(configurable); track groupe.id) {
+            <section class="rounded-lg border border-theme p-3">
+              <h4>{{ groupe.label }}</h4>
+              <dl>
+                @for (champ of groupe.champs; track champ.id) {
+                  <div class="flex justify-between gap-2">
+                    <dt>{{ champ.label }}</dt>
+                    <dd>{{ champ.value }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        } @else if (fiche(); as fiche) {
           <app-fiche-finalisee
             [value]="fiche"
             [systeme]="creation.system"
@@ -107,6 +126,92 @@ import {
             <div inventaire-complement><ng-content select="[inventaire-complement]" /></div>
           </app-fiche-finalisee>
         }
+      } @else if (configurable(); as configurable) {
+        <p>Version du système : {{ configurable.publication }}</p>
+        <form
+          (submit)="$event.preventDefault(); renommerConfigurable()"
+          class="flex flex-col gap-2"
+        >
+          <label
+            >Nom du personnage
+            <input
+              class="block w-full rounded border border-theme p-2"
+              maxlength="120"
+              [value]="nomConfigurable()"
+              (input)="nomConfigurable.set($any($event.target).value)"
+              [disabled]="busy() || !!tirageConfigurable()"
+            />
+          </label>
+          <button
+            type="submit"
+            [disabled]="
+              busy() ||
+              !!tirageConfigurable() ||
+              !nomConfigurable().trim() ||
+              nomConfigurable().trim() === creation.name
+            "
+          >
+            Enregistrer le nom
+          </button>
+        </form>
+        @for (groupe of groupesConfigurables(configurable); track groupe.id) {
+          <section class="rounded-lg border border-theme p-3">
+            <h4 class="font-semibold">{{ groupe.label }}</h4>
+            @for (champ of groupe.champs; track champ.id) {
+              <div class="flex flex-col gap-1 my-2">
+                <strong>{{ champ.label }} : {{ champ.value ?? 'À déterminer' }}</strong>
+                @if (champ.dice.length) {
+                  <span>Dés enregistrés : {{ champ.dice.join(', ') }}</span>
+                }
+                @if (champ.roll; as roll) {
+                  <button
+                    type="button"
+                    class="rounded border border-theme p-2"
+                    [disabled]="
+                      busy() ||
+                      !!tirageConfigurable() ||
+                      !tirageDisponible() ||
+                      creation.actions['roll-field']?.available === false
+                    "
+                    (click)="lancerConfigurable(groupe.id, champ)"
+                  >
+                    {{ champ.dice.length ? 'Relancer les dés' : 'Lancer les dés' }} ({{
+                      roll.quantity
+                    }}d{{ roll.faces }})
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        }
+        @if (!tirageDisponible()) {
+          <p>Le service de tirage n’est pas configuré dans cette application.</p>
+        }
+        @if (tirageConfigurable(); as tirage) {
+          <div role="status">
+            Dés non enregistrés : {{ tirage.dice.join(', ') }}.
+            <button
+              type="button"
+              [disabled]="busy() || conflitConfigurable()"
+              (click)="reessayerTirageConfigurable()"
+            >
+              Réessayer l’enregistrement
+            </button>
+            <button type="button" [disabled]="busy()" (click)="charger()">
+              Recharger la fiche et abandonner ce tirage
+            </button>
+          </div>
+        }
+        <button
+          type="button"
+          class="rounded border border-theme p-2"
+          [disabled]="
+            busy() || !!tirageConfigurable() || creation.actions['finalize']?.available !== true
+          "
+          (click)="finaliserConfigurable()"
+        >
+          Finaliser le personnage
+        </button>
       } @else {
         @if (guide(); as guide) {
           @if (creation.system === 'DND_2024') {
@@ -327,7 +432,12 @@ import {
         type="button"
         class="rounded border border-theme p-2"
         (click)="creer()"
-        [disabled]="busy() || !nomCreation() || nomCreation().length > 120"
+        [disabled]="
+          busy() ||
+          !nomCreation() ||
+          nomCreation().length > 120 ||
+          guide()?.actions?.['create']?.available === false
+        "
       >
         Commencer la création
       </button>
@@ -384,6 +494,22 @@ export class FicheExterne {
   cancelled = output<void>();
   private api = inject(PERSONNAGE_API);
   private des = inject(TIRAGE_CARACTERISTIQUES, { optional: true });
+  private desConfigurables = inject(TIRAGE_TEST, { optional: true });
+  tirageDisponible = () => !!this.desConfigurables;
+  configurable = computed(() => donneesConfigurables(this.creation()?.data));
+  ficheConfigurable = computed(() => donneesConfigurables(this.fiche()));
+  nomConfigurable = signal('');
+  tirageConfigurable = signal<{
+    group: GroupeCreationConfigurable;
+    field: string;
+    dice: number[];
+    version: number;
+  } | null>(null);
+  conflitConfigurable = computed(() => this.statutErreur() === 409);
+  groupesConfigurables = (d: NonNullable<ReturnType<typeof donneesConfigurables>>) => [
+    { id: 'CARACTERISTIQUES' as const, label: 'Caractéristiques', champs: d.attributes },
+    { id: 'COMPETENCES' as const, label: 'Compétences', champs: d.skills },
+  ];
   busy = signal(false);
   erreur = signal('');
   creation = signal<Creation | null>(null);
@@ -679,11 +805,17 @@ export class FicheExterne {
     }
     this.creation.set(creation);
     this.tirageLocal.set(null);
+    this.tirageConfigurable.set(null);
+    this.nomConfigurable.set(creation.name);
     if (creation.status === 'FINALIZED') {
       this.actionId.set('');
       this.fiche.set(await this.appeler(creation.links['sheet']));
     } else {
       this.guide.set(await this.appeler<Guide>(creation.links['guide']));
+      if (this.configurable()) {
+        this.actionId.set('');
+        return;
+      }
       const prochaine = this.etapes().find(
         (e) => e.id === prochaineOrigines(creation, this.guide(), this.actions(), this.libelles()),
       );
@@ -856,6 +988,67 @@ export class FicheExterne {
       await this.recevoir(creation);
     });
   }
+  async lancerConfigurable(group: GroupeCreationConfigurable, champ: ChampCreationConfigurable) {
+    const creation = this.creation();
+    const action = creation?.actions['roll-field'];
+    if (
+      !creation ||
+      !action ||
+      action.available === false ||
+      !champ.roll ||
+      !this.desConfigurables ||
+      this.tirageConfigurable()
+    )
+      return;
+    await this.operation(async () => {
+      const resultats = await firstValueFrom(this.desConfigurables!.tirerTest([champ.roll!]));
+      if (resultats.length !== 1) throw new Error('Résultat de tirage invalide.');
+      this.tirageConfigurable.set({
+        group,
+        field: champ.id,
+        dice: resultats[0],
+        version: creation.version,
+      });
+      await this.enregistrerTirageConfigurable(action);
+    });
+  }
+
+  private async enregistrerTirageConfigurable(action: Action) {
+    const tirage = this.tirageConfigurable();
+    if (!tirage) return;
+    const c = await this.appeler<Creation>(action, { ...action.defaults, ...tirage });
+    this.modifiee = true;
+    await this.recevoir(c);
+  }
+
+  async reessayerTirageConfigurable() {
+    const action = this.creation()?.actions['roll-field'];
+    if (!action || this.conflitConfigurable()) return;
+    await this.operation(() => this.enregistrerTirageConfigurable(action));
+  }
+
+  async renommerConfigurable() {
+    const action = this.creation()?.actions['set-identity'];
+    const name = this.nomConfigurable().trim();
+    if (!action || !name || this.tirageConfigurable()) return;
+    await this.operation(async () => {
+      const c = await this.appeler<Creation>(action, { ...action.defaults, name });
+      this.modifiee = true;
+      await this.recevoir(c);
+    });
+  }
+
+  async finaliserConfigurable() {
+    const action = this.creation()?.actions['finalize'];
+    if (action?.available !== true || this.tirageConfigurable()) return;
+    await this.operation(async () => {
+      const c = await this.appeler<Creation>(action, action.defaults);
+      this.modifiee = true;
+      await this.recevoir(c);
+      if (c.status === 'FINALIZED') this.finalized.emit({ id: c.id, system: c.system });
+    });
+  }
+
   async executer() {
     const action = this.action();
     if (!action || action.available === false || !this.choixValides()) return;
