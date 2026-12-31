@@ -36,7 +36,10 @@ def ui_rule(page, ident, mechanic, parameters):
     editor.get_by_label("Nom", exact=True).fill(ident)
     editor.get_by_label("Mécanique").select_option(mechanic)
     for label, value in parameters.items():
-        field = editor.get_by_label(label, exact=True)
+        # Les options d’un select imbriqué font aussi partie du texte de son label.
+        field = editor.locator(
+            f"xpath=.//label[normalize-space(text()[1]) = '{label}']/*[self::input or self::select]"
+        )
         if field.evaluate("(element) => element.tagName") == "SELECT":
             field.select_option(str(value))
         else:
@@ -90,7 +93,7 @@ def configure_and_create(page):
 
     page.get_by_role("button", name="Personnages", exact=True).click()
     page.get_by_label("Nom", exact=True).fill("Arthur UI")
-    page.get_by_label("Système", exact=True).select_option("DEMO")
+    page.get_by_label("Système").select_option("DEMO")
     page.get_by_role("button", name="Ouvrir", exact=True).click()
     with page.expect_response(lambda r: r.request.method == "POST"
                               and r.url.endswith("/api/v1" + CREATIONS)) as created:
@@ -243,5 +246,8 @@ if __name__ == "__main__":
                 after(page, json.loads(state_path.read_text()))
             else:
                 raise ValueError(f"Phase inconnue : {phase}")
+        except Exception:
+            print("Écran au moment de l’échec :", page.locator("body").inner_text(timeout=5000), flush=True)
+            raise
         finally:
             browser.close()
