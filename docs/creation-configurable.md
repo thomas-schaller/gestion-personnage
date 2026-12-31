@@ -107,3 +107,9 @@ champ ouvre les options publiées et le lancer ; seule l'API calcule le résulta
 La validation déterministe est couverte par les tests métier et les appels
 prepare/resolve avec des dés contrôlés. Aucun moteur de jeu générique
 supplémentaire ni écran d'administration de simulation n'est ajouté.
+
+
+## Recette (#28)
+
+Voir [la recette automatisée et manuelle](recette-systemes-configurables.md)
+pour la validation sur la pile Compose et la recette commune avec le carnet.
