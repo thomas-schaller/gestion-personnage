@@ -53,7 +53,10 @@ def historical_creations():
     for sheet in (dnd, tor):
         saved = call("GET", f"/character-creations/{sheet['id']}")
         assert saved == sheet
-        assert saved["nextStep"] == ("FORMATIONS_ARMURES" if saved["system"] == "DND_2024" else "AVANTAGE_CULTUREL")
+        # Étapes du parcours publié, conformément à TestApiPersonnages.
+        expected_step = {"DND_2024": "MAITRISES_ORIGINES",
+                         "THE_ONE_RING_2E": "RANGS_COMPETENCES"}[saved["system"]]
+        assert saved["nextStep"] == expected_step, (saved["system"], saved["nextStep"], expected_step)
     return [dnd, tor]
 
 
