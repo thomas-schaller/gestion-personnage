@@ -60,6 +60,18 @@ résultat métier. Dice Roller effectue les tirages génériques, sans règle de
 Le carnet possède univers, aventures, narration, oracle et journal ; il n'exécute
 pas les règles de personnage. Le générateur de mots reste indépendant.
 
+### Contrat métier commun avec Carnet d'aventure — validé
+
+En cohérence avec l'[ADR 0005 du Carnet d'aventure](https://github.com/thomas-schaller/carnet-aventure/blob/main/documentation/adr/0005-introduire-univers-narratifs.md) :
+
+- L'univers est un agrégat narratif du Carnet, indépendant des systèmes de jeu. Aucun rattachement univers–système ni liste de compatibilité n'est nécessaire dans Gestion-personnage. Plusieurs aventures d'un même univers peuvent choisir des systèmes différents (par exemple D20 et D6/D12 dans la Terre du Milieu).
+- Chaque aventure choisit indépendamment zéro ou un univers et exactement un système de jeu via son identifiant stable. Le Carnet contrôle la compatibilité d'une fiche rattachée avec cet identifiant, pas avec la révision active du système.
+- L'identité narrative d'univers et le personnage local d'aventure sont distincts de la fiche de jeu. Les historiques, états et relations locales restent propres à l'aventure ; seul un enrichissement narratif explicite alimente le référentiel d'univers. Gestion-personnage n'a pas besoin de connaître les univers ni les aventures.
+- Une création ou une fiche reste monosystème ; la conversion entre systèmes est hors périmètre. Les révisions publiées restent immuables conformément aux décisions de versionnement de cet ADR.
+- Gestion-personnage demeure la source de vérité des systèmes, des règles, des fiches et de la résolution mécanique des tests. Aucune duplication de ces règles dans le Carnet, qui conserve son propre métier narratif et l'oracle Mythic. Dice Roller ne connaît que les tirages génériques.
+
+Cette clarification ne modifie pas les décisions sur le versionnement ni le statut des autres propositions de cet ADR. Elle ne décide pas non plus de la réutilisation d'une même fiche par plusieurs aventures du même système.
+
 ### R01–R12 : représentation
 
 | ID | Choix proposé |
@@ -391,3 +403,4 @@ et détails de mapping seront affinés par les tickets d'implémentation, sans
   [ADR-0026](0026-resolution-centralisee-des-tests.md) : contrats à préserver.
 - [API existante](../api.md).
 - [Carnet ADR 0004](https://github.com/thomas-schaller/carnet-aventure/blob/main/documentation/adr/0004-deleguer-resolution-tests-personnage.md).
+- [Carnet ADR 0005](https://github.com/thomas-schaller/carnet-aventure/blob/main/documentation/adr/0005-introduire-univers-narratifs.md) : univers indépendants des systèmes.
