@@ -16,9 +16,19 @@
     >
       Catalogue de règles
     </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="vue() === 'systemes'"
+      [disabled]="ouvert()"
+      (click)="vue.set('systemes')"
+    >
+      Systèmes de jeu
+    </button>
   </nav>
   @if (vue() === 'regles') {
     <app-catalogue-regles />
+  } @else if (vue() === 'systemes') {
+    <app-configuration-systemes />
   } @else if (!ouvert()) {
     <form (submit)="$event.preventDefault(); ouvert.set(true)">
       <label>Nom <input [value]="nom()" (input)="nom.set($event.target.value)" /></label>
