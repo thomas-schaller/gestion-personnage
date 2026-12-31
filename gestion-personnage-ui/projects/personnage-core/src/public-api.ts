@@ -5,3 +5,4 @@ export * from './lib/tests-personnage';
 export * from './lib/tests-personnage-api';
 
 export * from './lib/administration-regles';
+export * from './lib/administration-systemes';
