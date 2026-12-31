@@ -131,6 +131,7 @@
                     required
                     [attr.min]="champ[1].minimum ?? null"
                     [attr.max]="champ[1].maximum ?? null"
+                    [value]="b.parameters[champ[0]] ?? ''"
                     (input)="changerParametre(champ[0], $event.target.value)"
                   />
                 }

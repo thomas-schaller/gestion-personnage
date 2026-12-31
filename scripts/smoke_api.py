@@ -28,9 +28,9 @@ def change(sheet, suffix, payload, method="PUT"):
     return call(method, f"/character-creations/{sheet['id']}/{suffix}", {"version": sheet["version"], **payload})
 
 
-def main():
+def historical_creations():
     guides = call("GET", "/rule-systems")
-    assert len(guides) == 2
+    assert {"DND_2024", "THE_ONE_RING_2E"} <= {guide["system"] for guide in guides}
     dnd = call("POST", "/character-creations", {"name": "Aria (smoke)", "system": "DND_2024"}, 201)
     dnd = change(dnd, "origin", {"dnd": {"characterClass": "FIGHTER", "species": "HUMAN", "background": "SOLDAT"}})
     dnd = change(dnd, "attributes", {"dnd": {
@@ -53,9 +53,18 @@ def main():
     for sheet in (dnd, tor):
         saved = call("GET", f"/character-creations/{sheet['id']}")
         assert saved == sheet
-        assert saved["nextStep"] == ("FORMATIONS_ARMURES" if saved["system"] == "DND_2024" else "AVANTAGE_CULTUREL")
-    print(json.dumps({"status": "OK", "ids": [dnd["id"], tor["id"]]}, ensure_ascii=False))
+        # Étapes du parcours publié, conformément à TestApiPersonnages.
+        expected_step = {"DND_2024": "MAITRISES_ORIGINES",
+                         "THE_ONE_RING_2E": "RANGS_COMPETENCES"}[saved["system"]]
+        assert saved["nextStep"] == expected_step, (saved["system"], saved["nextStep"], expected_step)
+    return [dnd, tor]
+
+
+def main():
+    creations = historical_creations()
+    print(json.dumps({"status": "OK", "ids": [c["id"] for c in creations]}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
     main()
+

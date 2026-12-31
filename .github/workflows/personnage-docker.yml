@@ -24,7 +24,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          bash scripts/ci-changes.sh compose.yaml 'Dockerfile*' .dockerignore .env.example deployment/nginx/ gestion-personnage-ui/ ':(glob)personnage-*/**' pom.xml scripts/smoke_docker.py scripts/ci-changes.sh .github/workflows/personnage-docker.yml
+          bash scripts/ci-changes.sh compose.yaml 'Dockerfile*' .dockerignore .env.example deployment/nginx/ gestion-personnage-ui/ ':(glob)personnage-*/**' pom.xml scripts/smoke_docker.py scripts/smoke_api.py scripts/recette_configurable.py scripts/ci-changes.sh .github/workflows/personnage-docker.yml
       - name: Explain skipped checks
         if: steps.changes.outputs.required == 'false'
         run: echo "No relevant Docker changes; check is not required."
@@ -48,9 +48,31 @@ jobs:
       - name: Check frontend and both APIs
         if: steps.changes.outputs.required == 'true'
         run: python3 scripts/smoke_docker.py http://localhost:8088
+      - name: Install browser for configurable system acceptance
+        if: steps.changes.outputs.required == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/recette-venv"
+          "$RUNNER_TEMP/recette-venv/bin/pip" install playwright==1.62.0
+          "$RUNNER_TEMP/recette-venv/bin/python" -m playwright install --with-deps chromium
+      - name: Configure and exercise a new system through the browser and APIs
+        if: steps.changes.outputs.required == 'true'
+        run: |
+          "$RUNNER_TEMP/recette-venv/bin/python" scripts/recette_configurable.py http://localhost:8088 before "$RUNNER_TEMP/recette.json"
+      - name: Restart the stack without deleting the database volume
+        if: steps.changes.outputs.required == 'true'
+        run: |
+          docker compose stop
+          docker compose up --wait --wait-timeout 240
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN || secrets.GITHUB_TOKEN }}
+      - name: Verify persisted characters, publications and archived system
+        if: steps.changes.outputs.required == 'true'
+        run: |
+          "$RUNNER_TEMP/recette-venv/bin/python" scripts/recette_configurable.py http://localhost:8088 after "$RUNNER_TEMP/recette.json"
       - name: Logs on failure
         if: failure() && steps.changes.outputs.required == 'true'
         run: docker compose logs --no-color --tail=100
       - name: Stop ephemeral services
         if: always() && steps.changes.outputs.required == 'true'
         run: docker compose down -v
+

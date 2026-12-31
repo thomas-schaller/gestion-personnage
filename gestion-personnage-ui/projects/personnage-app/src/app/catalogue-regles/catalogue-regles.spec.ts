@@ -124,6 +124,18 @@ describe('Catalogue des règles', () => {
     expect(composant.succes()).toContain('enregistrée');
   });
 
+  it('affiche la valeur numérique existante lors de la réouverture d’une règle', () => {
+    composant.selectionner(fixe);
+    http.expectOne(base + '/rules/FIXE/references').flush([]);
+    fixture.detectChanges();
+    const valeur = fixture.nativeElement.querySelector('input[type=number]') as HTMLInputElement;
+    expect(valeur.value).toBe('40');
+    valeur.value = '60';
+    valeur.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(valeur.value).toBe('60');
+  });
+
   it('protège la suppression tant que les références sont inconnues ou existantes', () => {
     composant.selectionner(fixe);
     expect(composant.supprimable()).toBe(false);
