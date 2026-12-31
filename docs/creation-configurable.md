@@ -1,4 +1,4 @@
-# Création générique de personnages — premier lot (#26)
+# Création générique de personnages (#26)
 
 Le modèle ne dépend d'aucune instance particulière de système. Une création
 est épinglée à la dernière publication disponible au démarrage ; un système
@@ -38,8 +38,42 @@ dans cette V1 sans progression ni édition après clôture, la fiche configurabl
 est une projection du brouillon finalisé, sans table de fiche redondante.
 Les familles D&D et Anneau Unique gardent leurs propres codecs et tables.
 
-## À venir
+## API et interface
 
-Le parcours REST, les guides/découverte et les composants Angular réutilisables
-seront raccordés au lot suivant. Ce lot n'active pas les systèmes configurables
-dans le catalogue public et n'ajoute pas encore de tests de jeu pour la fiche.
+Les routes historiques et les identifiants restent inchangés. Le catalogue
+`GET /api/v1/rule-systems` inclut les systèmes configurables ayant au moins une
+publication et non archivés ; le nom vient de la dernière publication, jamais
+du brouillon administratif. La création, la liste filtrée, la relecture et
+le renommage utilisent les routes communes. Une référence existante reste
+consultable après archivage (y compris son guide lié à sa publication).
+
+La représentation `data.family = CONFIGURABLE` contient `publication`,
+`attributes` et `skills` (listes ordonnées de champs avec `id`, `label`,
+`value`, `roll` et `dice`). Le plan `roll` est nul pour une valeur fixe
+ou après finalisation ; sinon il contient `faces` et `quantity`.
+Une valeur encore non calculée est nulle. Les identifiants peuvent être
+identiques entre les deux groupes.
+
+Les actions liées contiennent les routes, les schémas, et la version technique :
+
+- `set-identity` : PUT sur le lien historique `/identity`, nom et version.
+- `roll-field` : PUT `/configurable/roll`, corps
+  `{"version":0,"group":"CARACTERISTIQUES","field":"FORCE","dice":[1,4,5,6]}`.
+  Le groupe est CARACTERISTIQUES ou COMPETENCES. Le serveur rejette les dés
+  non entiers, les champs inconnus et les valeurs non conformes.
+- `finalize` : POST `/configurable/finalize`, corps `{"version":1}`.
+  Réponse 201 et lien de la fiche en Location. Le GET du lien
+  `/configurable/sheet` renvoie les valeurs et libellés de la publication.
+  Les actions disparaissent de la création finalisée.
+
+Le composant réutilisable FicheExterne détecte la famille depuis la réponse
+de création, et présente les champs par groupe. Il utilise le port existant
+TIRAGE_TEST pour lancer un groupe générique (adaptateur Dice Roller dans
+l'application autonome), puis enregistre les dés bruts. En cas d'échec de
+l'enregistrement les dés sont conservés sans relance automatique ; un conflit
+409 exige la relecture explicite. Le calcul du score n'est jamais dupliqué
+en TypeScript. Le catalogue de l'application autonome vient du serveur.
+
+L'archivage retire le système du catalogue de nouvelles créations ; la
+reprise reste possible par identifiant de création. Les tests de jeu pour
+les fiches configurables (#27) et le raccordement du carnet restent à faire.

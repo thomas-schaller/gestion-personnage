@@ -11,6 +11,9 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import java.util.List;
+import java.util.Optional;
+import fr.gestionpersonnage.domain.configurable.SystemeConfigurable;
 import java.util.function.Consumer;
 
 import static fr.gestionpersonnage.domain.ViolationRegles.require;
@@ -25,6 +28,17 @@ public final class ServiceCreationsConfigurables {
         this.configurations = configurations;
         this.creations = creations;
         this.clock = clock;
+    }
+
+    public List<SystemeConfigurable.VersionPubliee> publicationsDisponibles() {
+        return configurations.systemes().stream().map(DepotConfigurations.SystemeVersionne::systeme)
+                .filter(s -> !s.estArchive() && !s.versions().isEmpty())
+                .map(s -> s.versions().getLast()).toList();
+    }
+
+    public Optional<SystemeConfigurable> systeme(String identifiant) {
+        return identifiant == null ? Optional.empty()
+                : configurations.systeme(identifiant).map(DepotConfigurations.SystemeVersionne::systeme);
     }
 
     public CreationPersonnageConfigurable creer(String systemeId, String nom) {

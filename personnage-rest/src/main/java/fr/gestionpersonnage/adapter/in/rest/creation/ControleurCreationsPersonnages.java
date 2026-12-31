@@ -32,6 +32,12 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 import fr.gestionpersonnage.adapter.in.rest.creation.decouverte.DecouverteCreation;
 import java.util.List;
+import java.util.stream.Stream;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import fr.gestionpersonnage.application.configurable.ServiceCreationsConfigurables;
+import fr.gestionpersonnage.domain.configurable.CreationPersonnageConfigurable;
+import fr.gestionpersonnage.adapter.in.rest.configurable.DecouverteConfigurable;
 import java.util.UUID;
 
 import static fr.gestionpersonnage.domain.ViolationRegles.require;
@@ -40,6 +46,7 @@ import static fr.gestionpersonnage.domain.ViolationRegles.require;
 @RequestMapping("/api/v1")
 public class ControleurCreationsPersonnages {
     private final DecouverteCreation decouverte;
+    private final ServiceCreationsConfigurables configurables;
     private final GestionCreationsPersonnages creations;
     private final RegistreSystemes systemes;
     private final RegistreGuidesCreation guides;
@@ -47,7 +54,8 @@ public class ControleurCreationsPersonnages {
     private final fr.gestionpersonnage.domain.dnd52.creation.CatalogueCreationDD52 catalogueDD52;
     private final ServiceFichesAnneauUnique fiches;
     public ControleurCreationsPersonnages(GestionCreationsPersonnages creations, RegistreSystemes systemes, RegistreGuidesCreation guides,
-                                          CatalogueCulturesCreation cultures, ServiceFichesAnneauUnique fiches, fr.gestionpersonnage.domain.dnd52.creation.CatalogueCreationDD52 catalogueDD52, DecouverteCreation decouverte) {
+                                          CatalogueCulturesCreation cultures, ServiceFichesAnneauUnique fiches, fr.gestionpersonnage.domain.dnd52.creation.CatalogueCreationDD52 catalogueDD52, DecouverteCreation decouverte, ServiceCreationsConfigurables configurables) {
+        this.configurables = configurables;
         this.decouverte=decouverte;
         this.creations = creations;
         this.systemes = systemes;
@@ -62,17 +70,26 @@ public class ControleurCreationsPersonnages {
 
     @GetMapping("/rule-systems")
     public List<ReponseGuide> systems() {
-        return systemes.tous().stream().map(systeme -> decouverte.guide(guides.pourSysteme(systeme))).toList();
+        return Stream.concat(systemes.tous().stream().map(systeme -> decouverte.guide(guides.pourSysteme(systeme))),
+                configurables.publicationsDisponibles().stream().map(p -> DecouverteConfigurable.guide(p, null))).toList();
     }
 
     @GetMapping("/rule-systems/{system}")
     public ReponseGuide guide(@PathVariable String system) {
+        var configurable = configurables.systeme(system);
+        if (configurable.isPresent()) {
+            var s = configurable.get();
+            require(!s.estArchive() && !s.versions().isEmpty(), "Système configurable non disponible.");
+            return DecouverteConfigurable.guide(s.versions().getLast(), null);
+        }
         return decouverte.guide(guides.pourSysteme(systemes.pourIdentifiant(system)));
     }
 
     @PostMapping("/character-creations")
     public ResponseEntity<ReponseCreationPersonnage> create(@RequestBody RequeteCreation request) {
-        var sheet = creations.create(request.name(), systemes.pourIdentifiant(request.system()));
+        var sheet = configurables.systeme(request.system()).isPresent()
+                ? configurables.creer(request.system(), request.name())
+                : creations.create(request.name(), systemes.pourIdentifiant(request.system()));
         var resultat=reponse(sheet);
         return ResponseEntity.created(URI.create(resultat.links().get("self").href())).body(resultat);
     }
@@ -84,18 +101,23 @@ public class ControleurCreationsPersonnages {
     public PageCreationsPersonnages list(@RequestParam(required = false) String system,
                               @RequestParam(defaultValue = "0") int offset,
                               @RequestParam(defaultValue = "20") int limit) {
-        return new PageCreationsPersonnages(creations.list(system == null ? null : systemes.pourIdentifiant(system), offset, limit)
+        return new PageCreationsPersonnages(creations.list(system == null ? null : configurables.systeme(system)
+                        .map(s -> s.travail().systeme()).orElseGet(() -> systemes.pourIdentifiant(system)), offset, limit)
                 .stream().map(this::reponse).toList(), offset, limit);
     }
 
     @GetMapping("/character-creations/{id}/guide")
     public ReponseGuide characterGuide(@PathVariable UUID id) {
         var creation=creations.get(id);
+        if (creation instanceof CreationPersonnageConfigurable c) return DecouverteConfigurable.guide(c.publication(), c);
         return decouverte.guide(guides.pourSysteme(creation.system()),creation);
     }
 
     @PutMapping("/character-creations/{id}/identity")
     public ReponseCreationPersonnage rename(@PathVariable UUID id, @RequestBody RequeteRenommage request) {
+        if (creations.get(id) instanceof CreationPersonnageConfigurable) {
+            return reponse(configurables.renommer(id, version(request.version()), request.name()));
+        }
         return reponse(creations.rename(id, version(request.version()), request.name()));
     }
 
@@ -190,7 +212,46 @@ public class ControleurCreationsPersonnages {
         return reponse(creations.validateCore(id, version(request.version())));
     }
 
+    public record RequeteTirage(JsonNode version, JsonNode group, JsonNode field, JsonNode dice) { }
+
+    @PutMapping("/character-creations/{id}/configurable/roll")
+    public ReponseCreationPersonnage tirageConfigurable(@PathVariable UUID id, @RequestBody RequeteTirage request) {
+        require(request.version() != null && request.version().isIntegralNumber() && request.version().canConvertToLong(),
+                "La version doit être un entier.");
+        require(request.group() != null && request.group().isTextual(), "Le groupe doit être une chaîne.");
+        var groupe = switch (request.group().textValue()) {
+            case "CARACTERISTIQUES" -> CreationPersonnageConfigurable.Groupe.CARACTERISTIQUES;
+            case "COMPETENCES" -> CreationPersonnageConfigurable.Groupe.COMPETENCES;
+            default -> throw new fr.gestionpersonnage.domain.ViolationRegles("Groupe de tirage inconnu.");
+        };
+        require(request.field() != null && request.field().isTextual(), "Le champ doit être une chaîne.");
+        require(request.dice() != null && request.dice().isArray(), "Les dés doivent être un tableau.");
+        var des = new ArrayList<Integer>();
+        for (var de : request.dice()) {
+            require(de.isIntegralNumber() && de.canConvertToInt(), "Chaque dé doit être un entier.");
+            des.add(de.intValue());
+        }
+        return reponse(configurables.enregistrerTirage(id, version(request.version().longValue()),
+                new CreationPersonnageConfigurable.ChoixTirage(groupe, request.field().textValue(), des)));
+    }
+
+    @PostMapping("/character-creations/{id}/configurable/finalize")
+    public ResponseEntity<ReponseCreationPersonnage> finaliserConfigurable(@PathVariable UUID id, @RequestBody RequeteVersion request) {
+        configurables.finaliser(id, version(request.version()));
+        var resultat = reponse(configurables.consulter(id));
+        return ResponseEntity.created(URI.create(resultat.links().get("sheet").href())).body(resultat);
+    }
+
+    @GetMapping("/character-creations/{id}/configurable/sheet")
+    public DecouverteConfigurable.Donnees ficheConfigurable(@PathVariable UUID id) {
+        var creation = configurables.consulter(id);
+        require(creation.status() == fr.gestionpersonnage.domain.creation.StatutCreationPersonnage.FINALIZED,
+                "La création n'est pas finalisée.");
+        return DecouverteConfigurable.donnees(creation);
+    }
+
     private ReponseCreationPersonnage reponse(CreationPersonnage creation) {
+        if (creation instanceof CreationPersonnageConfigurable c) return DecouverteConfigurable.creation(c);
         return decouverte.creation(creation, guides.pourSysteme(creation.system()));
     }
 
@@ -199,3 +260,4 @@ public class ControleurCreationsPersonnages {
         return version;
     }
 }
+

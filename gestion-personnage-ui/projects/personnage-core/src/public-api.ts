@@ -6,3 +6,5 @@ export * from './lib/tests-personnage-api';
 
 export * from './lib/administration-regles';
 export * from './lib/administration-systemes';
+
+export * from './lib/creation-configurable';
